@@ -1,0 +1,128 @@
+'use client';
+
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { AQICalculationResult, WeatherData, HourlyForecastItem } from '../../types/air';
+import { useProfile } from './ProfileContext';
+import { fetchLiveAirQuality, DEMONSTRATION_AIR_DATA, generateDemonstrationHourly } from '../services/open-meteo';
+import { calculateCPCBAQI } from '../aqi/cpcb';
+
+export interface LocationSearchResult {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  country?: string;
+  admin1?: string;
+  [key: string]: unknown;
+}
+
+interface AirDataContextType {
+  aqiResult: AQICalculationResult | null;
+  weather: WeatherData | null;
+  hourly: HourlyForecastItem[];
+  isLoading: boolean;
+  error: string | null;
+  isDemonstrationData: boolean;
+  refreshData: () => Promise<void>;
+  searchLocation: (query: string) => Promise<LocationSearchResult[]>;
+  selectLocation: (loc: { name: string; latitude: number; longitude: number; country: string; admin1?: string }) => void;
+}
+
+const AirDataContext = createContext<AirDataContextType | undefined>(undefined);
+
+export function AirDataProvider({ children }: { children: React.ReactNode }) {
+  const { profile, updateProfile } = useProfile();
+  const [aqiResult, setAqiResult] = useState<AQICalculationResult | null>(null);
+  const [weather, setWeather] = useState<WeatherData | null>(null);
+  const [hourly, setHourly] = useState<HourlyForecastItem[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isDemonstrationData, setIsDemonstrationData] = useState<boolean>(false);
+
+  const loadDataForLocation = useCallback(async (lat: number, lon: number, name: string) => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const res = await fetchLiveAirQuality(lat, lon, name);
+      setAqiResult(res.aqiResult);
+      setWeather(res.weather);
+      setHourly(res.hourly);
+      setIsDemonstrationData(res.isFallback);
+    } catch (err: unknown) {
+      console.error('Error fetching live air data, falling back to demonstration state:', err);
+      const fallbackResult = calculateCPCBAQI(DEMONSTRATION_AIR_DATA.current, 'Demonstration Fallback Dataset', true);
+      setAqiResult(fallbackResult);
+      setWeather(DEMONSTRATION_AIR_DATA.weather);
+      setHourly(generateDemonstrationHourly());
+      setIsDemonstrationData(true);
+      setError('Live sensors temporarily unreachable. Displaying calibrated demonstration environmental model.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (profile.location?.latitude && profile.location?.longitude) {
+      queueMicrotask(() => {
+        void loadDataForLocation(profile.location.latitude, profile.location.longitude, profile.location.displayName);
+      });
+    }
+  }, [profile.location.latitude, profile.location.longitude, profile.location.displayName, loadDataForLocation]);
+
+  const refreshData = async () => {
+    await loadDataForLocation(profile.location.latitude, profile.location.longitude, profile.location.displayName);
+  };
+
+  const searchLocation = async (query: string) => {
+    if (!query || query.trim().length < 2) return [];
+    try {
+      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);
+      if (!res.ok) return [];
+      const json = await res.json();
+      return json.results || [];
+    } catch (err) {
+      console.error('Geocoding search error:', err);
+      return [];
+    }
+  };
+
+  const selectLocation = (loc: { name: string; latitude: number; longitude: number; country: string; admin1?: string }) => {
+    updateProfile({
+      location: {
+        city: loc.name,
+        state: loc.admin1 || '',
+        country: loc.country,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        displayName: `${loc.name}${loc.admin1 ? `, ${loc.admin1}` : ''}, ${loc.country}`,
+        isDetected: false,
+      },
+    });
+  };
+
+  return (
+    <AirDataContext.Provider
+      value={{
+        aqiResult,
+        weather,
+        hourly,
+        isLoading,
+        error,
+        isDemonstrationData,
+        refreshData,
+        searchLocation,
+        selectLocation,
+      }}
+    >
+      {children}
+    </AirDataContext.Provider>
+  );
+}
+
+export function useAirData() {
+  const context = useContext(AirDataContext);
+  if (!context) {
+    throw new Error('useAirData must be used within an AirDataProvider');
+  }
+  return context;
+}

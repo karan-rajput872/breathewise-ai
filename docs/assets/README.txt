@@ -1,0 +1,1 @@
+Store interface screenshot PNGs here (e.g., placeholder-earth.png, placeholder-gis.png, placeholder-moisture.png, placeholder-advisor.png)
