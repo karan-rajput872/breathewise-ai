@@ -20,6 +20,7 @@ All video production blueprints are organized within `docs/competition/`:
 
 | Document | Purpose |
 | :--- | :--- |
+| [VIDEO_PRODUCTION_DELIVERY_REPORT.md](file:///c:/Users/KIIT/OneDrive/Documents/Prompt%20War_6/breathewise-app/docs/competition/VIDEO_PRODUCTION_DELIVERY_REPORT.md) | **FINAL DELIVERY REPORT: Verified MP4 asset specifications, stream parameters, and playback verification.** |
 | [VIDEO_SUBMISSION_REQUIREMENTS.md](file:///c:/Users/KIIT/OneDrive/Documents/Prompt%20War_6/breathewise-app/docs/competition/VIDEO_SUBMISSION_REQUIREMENTS.md) | Official portal constraints, format specifications, and modular timing. |
 | [VIDEO_NARRATION_SCRIPT.md](file:///c:/Users/KIIT/OneDrive/Documents/Prompt%20War_6/breathewise-app/docs/competition/VIDEO_NARRATION_SCRIPT.md) | Word-for-word spoken voiceover script with pronunciation and interaction cues. |
 | [VIDEO_STORYBOARD.md](file:///c:/Users/KIIT/OneDrive/Documents/Prompt%20War_6/breathewise-app/docs/competition/VIDEO_STORYBOARD.md) | 12-scene second-by-second timeline, visual framing, and parameter alignments. |
