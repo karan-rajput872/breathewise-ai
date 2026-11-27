@@ -89,37 +89,9 @@ export default function LeafletAirMap({
       return '#7F1D1D';
     }
 
-    // Secondary pollutant approximations based on typical ratio to city AQI
-    const baseAqi = city.aqi || 80;
-    if (activePollutantView === 'pm2_5') {
-      const pm25 = baseAqi * 0.55;
-      if (pm25 <= 30) return '#10B981';
-      if (pm25 <= 60) return '#84CC16';
-      if (pm25 <= 90) return '#F59E0B';
-      if (pm25 <= 120) return '#F97316';
-      if (pm25 <= 250) return '#EF4444';
-      return '#7F1D1D';
-    }
-    if (activePollutantView === 'pm10') {
-      const pm10 = baseAqi * 0.95;
-      if (pm10 <= 50) return '#10B981';
-      if (pm10 <= 100) return '#84CC16';
-      if (pm10 <= 250) return '#F59E0B';
-      if (pm10 <= 350) return '#F97316';
-      if (pm10 <= 430) return '#EF4444';
-      return '#7F1D1D';
-    }
-    if (activePollutantView === 'no2') {
-      const no2 = baseAqi * 0.42;
-      if (no2 <= 40) return '#10B981';
-      if (no2 <= 80) return '#84CC16';
-      if (no2 <= 180) return '#F59E0B';
-      if (no2 <= 280) return '#F97316';
-      if (no2 <= 400) return '#EF4444';
-      return '#7F1D1D';
-    }
-
-    return '#0ea5e9';
+    // Truthful observation handling: Never fabricate secondary pollutant approximations using arbitrary multipliers.
+    // If specific chemical sub-index data is unavailable for other cities, render neutral telemetry marker.
+    return '#64748B';
   }, [activeColor, activePollutantView]);
 
   // Helper to load tiles with error handling & fallback

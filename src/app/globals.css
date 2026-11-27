@@ -98,6 +98,61 @@ body {
   background: #38bdf8;
 }
 
+/* ─── PLANETARY MISSION CONTROL DESIGN TOKENS & UTILITIES ─── */
+.mission-panel {
+  background: rgba(6, 12, 28, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+}
+
+.mission-panel-glow {
+  background: rgba(6, 12, 28, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(45, 212, 191, 0.22);
+  box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.7), 0 0 24px -4px rgba(45, 212, 191, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+.orbital-divider {
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.28) 30%, rgba(45, 212, 191, 0.28) 70%, transparent 100%);
+}
+
+.telemetry-tag {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.hud-bracket {
+  position: relative;
+}
+.hud-bracket::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  width: 8px;
+  height: 8px;
+  border-top: 2px solid rgba(56, 189, 248, 0.6);
+  border-left: 2px solid rgba(56, 189, 248, 0.6);
+  pointer-events: none;
+}
+.hud-bracket::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 8px;
+  height: 8px;
+  border-bottom: 2px solid rgba(56, 189, 248, 0.6);
+  border-right: 2px solid rgba(56, 189, 248, 0.6);
+  pointer-events: none;
+}
+
 /* Accessible focus ring */
 :focus-visible {
   outline: 2px solid #38bdf8;

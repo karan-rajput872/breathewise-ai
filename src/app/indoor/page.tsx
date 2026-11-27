@@ -53,25 +53,33 @@ export default function IndoorPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-emerald-950/40 via-slate-900 to-slate-900 border border-emerald-500/30 shadow-2xl space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-semibold uppercase tracking-wider">
-          <Home className="w-3.5 h-3.5" />
-          <span>Feature 09: Indoor Air Optimizer & Room Sizing Engine</span>
+      {/* Header Banner: Mission Control Habitation Biosphere & CADR Engineering */}
+      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 telemetry-tag">
+          <Home className="w-3.5 h-3.5 text-emerald-400" />
+          <span>Mission Control • Indoor Habitation Biosphere & Air Engineering</span>
         </div>
 
-        <h1 className="text-3xl font-black text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           Indoor Air Engineering & Purifier Sizer
         </h1>
 
         <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
           Calculate the exact Clean Air Delivery Rate (CADR) required for your living space based on AHAM AC-1 and CPCB guidelines, with high-impact, non-ozone low-cost sealing interventions.
         </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-emerald-300/80">
+          <span>AIR CYCLES: 5.0 ACH TARGET</span>
+          <span>•</span>
+          <span>STANDARD: AHAM AC-1 / CPCB</span>
+          <span>•</span>
+          <span>FILTRATION: TRUE HEPA / NON-OZONE</span>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Room Dimension Modeler */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-6">
+        <div className="lg:col-span-5 mission-panel rounded-3xl p-6 space-y-6">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-white flex items-center gap-2">
               <Maximize2 className="w-4 h-4 text-emerald-400" />
@@ -270,7 +278,7 @@ export default function IndoorPage() {
         {/* Right Column: CADR Sizing & Recommendation Engine */}
         <div className="lg:col-span-7 space-y-6">
           {/* Purifier Sizing Card */}
-          <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950/20 border border-emerald-500/30 shadow-xl space-y-4">
+          <div className="mission-panel hud-bracket rounded-3xl p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-800 pb-3">
               <div>
                 <span className="text-xs uppercase font-mono text-emerald-400 tracking-wider">

@@ -56,10 +56,10 @@ export function PollutantGrid() {
           return (
             <div
               key={key}
-              className={`p-4 rounded-xl bg-slate-900/80 border transition-all ${
+              className={`mission-panel p-4 rounded-2xl transition-all ${
                 item.dominant
-                  ? 'border-amber-400/60 ring-1 ring-amber-400/20 bg-gradient-to-b from-slate-900 to-amber-950/20'
-                  : 'border-slate-800/80 hover:border-slate-700'
+                  ? 'border-amber-400/60 ring-1 ring-amber-400/20 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
+                  : 'hover:border-cyan-500/40'
               }`}
             >
               <div className="flex items-start justify-between">

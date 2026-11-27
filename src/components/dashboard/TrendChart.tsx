@@ -36,7 +36,7 @@ export function TrendChart() {
   });
 
   return (
-    <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+    <div className="mission-panel hud-bracket rounded-3xl p-6 shadow-xl space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">

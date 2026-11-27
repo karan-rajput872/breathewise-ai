@@ -54,20 +54,28 @@ export default function SimulatorPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-teal-950/40 via-slate-900 to-slate-900 border border-teal-500/30 shadow-2xl space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-300 text-xs font-semibold uppercase tracking-wider">
-          <Leaf className="w-3.5 h-3.5" />
-          <span>Feature 12: Green Impact & Transport Carbon Simulator</span>
+      {/* Header Banner: Mission Control Decarbonization Flight Simulator */}
+      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
+          <Leaf className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Mission Control • Commute Decarbonization & Planetary Impact Simulator</span>
         </div>
 
-        <h1 className="text-3xl font-black text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           Commute Carbon Footprint & Financial Savings Engine
         </h1>
 
         <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
           Simulate carbon emissions and monthly household fuel expenditure differences between private combustion vehicles, rapid transit, and active non-motorized mobility using transparent CPCB and ARAI fleet benchmarks.
         </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
+          <span>EMISSION BENCHMARKS: CPCB / ARAI</span>
+          <span>•</span>
+          <span>CARBON FORMULA: WELL-TO-WHEEL CO2E</span>
+          <span>•</span>
+          <span>ACCURACY: SECTOR-CALIBRATED</span>
+        </div>
 
         <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-center gap-2 mt-2">
           <AlertCircle className="w-4 h-4 text-amber-400 shrink-0" />
@@ -79,7 +87,7 @@ export default function SimulatorPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Commute Parameters */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-5">
+        <div className="lg:col-span-5 mission-panel rounded-3xl p-6 space-y-5">
           <div className="flex items-center justify-between">
             <h3 className="text-base font-bold text-white">Commute Parameters</h3>
             <span className="text-[11px] text-teal-400 font-mono">{distanceKm * 2 * daysPerMonth} km / month</span>
@@ -181,31 +189,31 @@ export default function SimulatorPage() {
         <div className="lg:col-span-7 space-y-6">
           {/* Key Stat Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-4 rounded-xl bg-slate-900/90 border border-teal-500/30 text-center space-y-1 shadow-md">
-              <span className="text-xs text-slate-400 flex items-center justify-center gap-1">
-                <TrendingDown className="w-3.5 h-3.5 text-teal-400" />
-                <span>Monthly CO2 Saved</span>
+            <div className="mission-panel rounded-2xl p-4 text-center space-y-1 shadow-md border-cyan-500/30">
+              <span className="text-xs text-slate-400 flex items-center justify-center gap-1 font-mono">
+                <TrendingDown className="w-3.5 h-3.5 text-cyan-400" />
+                <span className="telemetry-tag text-slate-300">Monthly CO2 Saved</span>
               </span>
-              <div className="text-3xl font-black text-teal-400">{result.monthlySavingsKg}</div>
-              <span className="text-[10px] text-slate-400">Kilograms CO2e</span>
+              <div className="text-3xl font-black text-cyan-400 font-mono">{result.monthlySavingsKg}</div>
+              <span className="text-[10px] text-slate-400 font-mono">Kilograms CO2e</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900/90 border border-emerald-500/30 text-center space-y-1 shadow-md">
-              <span className="text-xs text-slate-400 flex items-center justify-center gap-1">
+            <div className="mission-panel rounded-2xl p-4 text-center space-y-1 shadow-md border-emerald-500/30">
+              <span className="text-xs text-slate-400 flex items-center justify-center gap-1 font-mono">
                 <Trees className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Annual Tree Offset</span>
+                <span className="telemetry-tag text-slate-300">Annual Tree Offset</span>
               </span>
-              <div className="text-3xl font-black text-emerald-400">{result.treesEquivalentPerYear}</div>
-              <span className="text-[10px] text-slate-400">Mature Trees / Year</span>
+              <div className="text-3xl font-black text-emerald-400 font-mono">{result.treesEquivalentPerYear}</div>
+              <span className="text-[10px] text-slate-400 font-mono">Mature Trees / Year</span>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900/90 border border-amber-500/30 text-center space-y-1 shadow-md">
-              <span className="text-xs text-slate-400 flex items-center justify-center gap-1">
+            <div className="mission-panel rounded-2xl p-4 text-center space-y-1 shadow-md border-amber-500/30">
+              <span className="text-xs text-slate-400 flex items-center justify-center gap-1 font-mono">
                 <IndianRupee className="w-3.5 h-3.5 text-amber-400" />
-                <span>Monthly Fuel Saved</span>
+                <span className="telemetry-tag text-slate-300">Monthly Fuel Saved</span>
               </span>
-              <div className="text-3xl font-black text-amber-400">₹{result.fuelCostSavingsInrPerMonth.toLocaleString()}</div>
-              <span className="text-[10px] text-slate-400">Estimated INR / Month</span>
+              <div className="text-3xl font-black text-amber-400 font-mono">₹{result.fuelCostSavingsInrPerMonth.toLocaleString()}</div>
+              <span className="text-[10px] text-slate-400 font-mono">Estimated INR / Month</span>
             </div>
           </div>
 

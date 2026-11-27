@@ -9,72 +9,89 @@ import { TrendChart } from '../components/dashboard/TrendChart';
 import { AtmosphericMoistureDashboard } from '../components/dashboard/AtmosphericMoistureDashboard';
 import { ActionSummary } from '../components/dashboard/ActionSummary';
 import { ImpactPreviewBanner } from '../components/dashboard/ImpactPreviewBanner';
-import { Globe2, Radio, BarChart3, Activity, Compass, ShieldCheck, Droplets } from 'lucide-react';
+import {
+  Radio,
+  BarChart3,
+  ShieldCheck,
+  Droplets
+} from 'lucide-react';
 
 export default function HomePage() {
   return (
-    <div className="space-y-12 pb-10">
-      {/* ─── DIMENSION 01: PLANETARY PERSPECTIVE & STATION SELECTOR ─── */}
+    <div className="space-y-10 pb-16">
+      {/* ─── COMMAND CONSOLE STAGE 01: 3D PLANETARY EARTH & STATION TELEMETRY ─── */}
       <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-sky-400 uppercase">
-          <Globe2 className="w-3.5 h-3.5" />
-          <span>Dimension 01 // Planetary Perspective & Live Stations</span>
-        </div>
         <HeroEarthSection />
         <StationSelector />
       </section>
 
-      {/* ─── DIMENSION 02: LOCALIZED ATMOSPHERIC TELEMETRY ─── */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-400 uppercase">
-          <Radio className="w-3.5 h-3.5" />
-          <span>Dimension 02 // Localized Atmospheric Telemetry & CPCB Index</span>
+      {/* ─── COMMAND CONSOLE STAGE 02: LOCALIZED ATMOSPHERIC CHEMISTRY & AIR QUALITY ─── */}
+      <section className="space-y-6 pt-2">
+        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Radio className="w-4 h-4 text-cyan-400" />
+            <h2 className="text-sm font-bold text-white uppercase tracking-widest">
+              Atmospheric Telemetry & Chemical Species Matrix
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/20">
+            CPCB 2014 Protocol
+          </span>
         </div>
-        <AirOverview />
-      </section>
 
-      {/* ─── DIMENSION 03: CHEMICAL SPECIES BREAKDOWN ─── */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-400 uppercase">
-          <Activity className="w-3.5 h-3.5" />
-          <span>Dimension 03 // Chemical Pollutant Species & Dominant Factors</span>
-        </div>
+        <AirOverview />
         <PollutantGrid />
       </section>
 
-      {/* ─── DIMENSION 04: 24-HOUR DIURNAL PREDICTIVE FORECAST ─── */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-400 uppercase">
-          <BarChart3 className="w-3.5 h-3.5" />
-          <span>Dimension 04 // 24-Hour Diurnal Predictive Inversion & Dispersion Forecast</span>
+      {/* ─── COMMAND CONSOLE STAGE 03: 24-HOUR DIURNAL DISPERSION & INVERSION PREDICTOR ─── */}
+      <section className="space-y-4 pt-2">
+        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <BarChart3 className="w-4 h-4 text-teal-400" />
+            <h2 className="text-sm font-bold text-white uppercase tracking-widest">
+              Diurnal Boundary Layer Inversion & Exposure Forecast
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono text-teal-300 bg-teal-500/10 px-2.5 py-0.5 rounded-full border border-teal-500/20">
+            48-Hour High-Resolution Run
+          </span>
         </div>
+
         <TrendChart />
       </section>
 
-      {/* ─── DIMENSION 05: ATMOSPHERIC MOISTURE & HUMIDITY INTELLIGENCE ─── */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-cyan-400 uppercase">
-          <Droplets className="w-3.5 h-3.5" />
-          <span>Dimension 05 // Atmospheric Moisture, Dew Point & Hygroscopic Dispersion</span>
+      {/* ─── COMMAND CONSOLE STAGE 04: ATMOSPHERIC MOISTURE & HYGROSCOPIC DYNAMICS ─── */}
+      <section className="space-y-4 pt-2">
+        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <Droplets className="w-4 h-4 text-cyan-400" />
+            <h2 className="text-sm font-bold text-white uppercase tracking-widest">
+              Atmospheric Moisture, Dew Point & Thermodynamic Saturation
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/20">
+            Sonntag90 Physics
+          </span>
         </div>
+
         <AtmosphericMoistureDashboard />
       </section>
 
-      {/* ─── DIMENSION 06: ACTIONABLE HOUSEHOLD INTERVENTIONS ─── */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-teal-400 uppercase">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>Dimension 06 // Actionable Household & Personal Interventions</span>
+      {/* ─── COMMAND CONSOLE STAGE 05: HOUSEHOLD HEALTH DEFENSE & SUSTAINABILITY ─── */}
+      <section className="space-y-6 pt-2">
+        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+          <div className="flex items-center gap-2.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <h2 className="text-sm font-bold text-white uppercase tracking-widest">
+              Actionable Household Interventions & Ecological Mitigation
+            </h2>
+          </div>
+          <span className="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20">
+            Evidence-Based Heuristics
+          </span>
         </div>
-        <ActionSummary />
-      </section>
 
-      {/* ─── DIMENSION 07: SUSTAINABLE IMPACT & COLLECTIVE ACTION ─── */}
-      <section className="space-y-4">
-        <div className="flex items-center gap-2 text-xs font-bold tracking-widest text-emerald-400 uppercase">
-          <Compass className="w-3.5 h-3.5" />
-          <span>Dimension 07 // Collective Action & Emission Mitigation</span>
-        </div>
+        <ActionSummary />
         <ImpactPreviewBanner />
       </section>
     </div>

@@ -3,6 +3,11 @@ import {
   calculateDewPoint,
   getHumidityCategory,
   getHumidityComfortExplanation,
+  calculateSaturationVaporPressure,
+  calculateActualVaporPressure,
+  calculateAbsoluteHumidity,
+  calculateWetBulbTemperature,
+  calculateCondensationRisk,
   DEMONSTRATION_AIR_DATA,
   fetchLiveAirQuality
 } from '../src/lib/services/open-meteo';
@@ -146,6 +151,49 @@ describe('Atmospheric Moisture & Humidity Engine Tests', () => {
       } finally {
         global.fetch = originalFetch;
       }
+    });
+  });
+
+  describe('4. Extended Thermodynamic Calculations', () => {
+    it('calculates saturation and actual vapor pressure according to Sonntag90 formulation', () => {
+      // At 20°C, saturation vapor pressure is ~23.37 hPa
+      const es20 = calculateSaturationVaporPressure(20);
+      expect(es20).toBeCloseTo(23.37, 0.5);
+
+      // At 20°C and 50% RH, actual vapor pressure is ~11.68 hPa
+      const e20 = calculateActualVaporPressure(20, 50);
+      expect(e20).toBeCloseTo(11.68, 0.5);
+    });
+
+    it('calculates absolute humidity (water vapor density) in g/m³', () => {
+      // At 25°C and 60% RH:
+      // es ~31.67 hPa, e ~19.00 hPa -> AH ~13.8 g/m³
+      const ah = calculateAbsoluteHumidity(25, 60);
+      expect(ah).toBeCloseTo(13.8, 1.0);
+      expect(ah).toBeGreaterThan(0);
+    });
+
+    it('calculates wet-bulb temperature using Stull formulation', () => {
+      // At 30°C and 50% RH, Twb is ~21.9°C - 22.5°C
+      const twb = calculateWetBulbTemperature(30, 50);
+      expect(twb).toBeGreaterThan(18);
+      expect(twb).toBeLessThan(26);
+
+      // At 100% RH, wet-bulb temp equals dry-bulb temp
+      const twb100 = calculateWetBulbTemperature(25, 100);
+      expect(twb100).toBeCloseTo(25, 1.5);
+    });
+
+    it('evaluates surface condensation risk and thermal margin correctly', () => {
+      // Narrow margin (temp = 20°C, dewPoint = 19°C) -> Severe risk
+      const severe = calculateCondensationRisk(20, 19);
+      expect(severe.margin).toBe(1.0);
+      expect(severe.risk).toBe('Severe');
+
+      // Wide margin (temp = 25°C, dewPoint = 12°C) -> Low risk
+      const low = calculateCondensationRisk(25, 12);
+      expect(low.margin).toBe(13.0);
+      expect(low.risk).toBe('Low');
     });
   });
 });

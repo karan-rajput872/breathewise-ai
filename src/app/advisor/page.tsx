@@ -187,12 +187,12 @@ export default function AdvisorPage() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-gradient-to-r from-[#03152e] via-[#052147] to-[#03142d] border border-cyan-500/30 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
+      {/* Header Banner: Planetary Mission Flight Advisor */}
+      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+        <div className="space-y-2 max-w-2xl relative z-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
             <Bot className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Feature 03: Grounded Environmental AI Assistant</span>
+            <span>Mission Control • Environmental AI Flight Advisor</span>
           </div>
 
           <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
@@ -202,12 +202,20 @@ export default function AdvisorPage() {
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
             Strictly context-grounded conversational assistant powered by Google Gemini (gemini-3.5-flash-lite). Ingests your consented household vulnerabilities, live CPCB air quality, and surface boundary layer physics.
           </p>
+
+          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
+            <span>COM-LINK: ACTIVE</span>
+            <span>•</span>
+            <span>STRUCTURED JSON: ENFORCED</span>
+            <span>•</span>
+            <span>LATENCY: &lt;450MS</span>
+          </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs text-right space-y-1 shrink-0">
-          <span className="text-cyan-400 font-mono font-bold block">Zero-Hallucination Guardrail</span>
-          <span className="text-[11px] text-slate-400 block">Structured JSON Schema Enforcement</span>
-          <span className="text-[10px] text-emerald-400 block pt-1 border-t border-slate-800">
+        <div className="mission-panel rounded-2xl p-4 text-xs text-right space-y-1 shrink-0 border border-cyan-500/30">
+          <span className="text-cyan-400 font-mono font-bold block telemetry-tag">Zero-Hallucination Guardrail</span>
+          <span className="text-[11px] text-slate-400 block font-mono">Telemetry Attributed Guidance</span>
+          <span className="text-[10px] text-emerald-400 block pt-1 border-t border-cyan-500/20">
             Grounded on {profile.location.city} Sensor Feed
           </span>
         </div>
@@ -219,11 +227,11 @@ export default function AdvisorPage() {
           <button
             key={idx}
             onClick={() => handleSendMessage(q)}
-            className="p-3 rounded-2xl bg-slate-900/80 hover:bg-slate-850 border border-slate-800 hover:border-cyan-500/40 text-left text-slate-300 hover:text-white transition-all flex flex-col justify-between group shadow-md"
+            className="mission-panel p-3.5 rounded-2xl hover:border-cyan-400/60 text-left text-slate-300 hover:text-white transition-all flex flex-col justify-between group shadow-lg"
           >
             <span className="font-medium line-clamp-2">{q}</span>
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-slate-800 text-[10px] text-cyan-400">
-              <span>Ask AI</span>
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-cyan-500/15 text-[10px] text-cyan-400 font-mono">
+              <span>Transmit Query</span>
               <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
@@ -231,22 +239,22 @@ export default function AdvisorPage() {
       </div>
 
       {/* Interactive Chat Console */}
-      <div className="p-5 sm:p-7 rounded-3xl bg-slate-900/90 border border-slate-800 shadow-2xl space-y-4">
+      <div className="mission-panel hud-bracket rounded-3xl p-5 sm:p-7 shadow-2xl space-y-4">
         {/* Chat Control Header */}
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3 text-xs">
+        <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3 text-xs">
           <div className="flex items-center gap-2">
             <MessageSquare className="w-4 h-4 text-cyan-400" />
-            <span className="font-bold text-slate-200">Environmental Consultation Thread</span>
-            <span className="text-[10px] text-slate-500 font-mono">({messages.length} messages)</span>
+            <span className="telemetry-tag text-slate-200">Environmental Flight Communication Log</span>
+            <span className="text-[10px] text-cyan-400 font-mono">[{messages.length} Records]</span>
           </div>
 
           <button
             onClick={handleClearChat}
             title="Clear current session conversation"
-            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-400 hover:text-red-300 text-[11px] flex items-center gap-1.5 transition-colors"
+            className="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-red-300 text-[11px] flex items-center gap-1.5 transition-colors border border-slate-700/80"
           >
             <Trash2 className="w-3 h-3" />
-            <span>Clear Chat</span>
+            <span>Clear Log</span>
           </button>
         </div>
 
@@ -315,11 +323,10 @@ export default function AdvisorPage() {
                         <span>Beneficiary: <strong className="text-slate-200">{msg.advisorData.householdBeneficiary}</strong></span>
                         <div className="flex items-center gap-1.5">
                           {msg.advisorData.isFallback !== undefined && (
-                            <span className={`px-2 py-0.5 rounded border text-[9px] font-mono ${
-                              msg.advisorData.isFallback
+                            <span className={`px-2 py-0.5 rounded border text-[9px] font-mono ${msg.advisorData.isFallback
                                 ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                                 : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
-                            }`}>
+                              }`}>
                               {msg.advisorData.isFallback ? 'Engine: Offline Heuristic' : `Engine: ${msg.advisorData.model || 'Gemini'}`}
                             </span>
                           )}

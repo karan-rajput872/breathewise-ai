@@ -48,15 +48,15 @@ export default function PlannerPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-teal-950/40 via-slate-900 to-slate-900 border border-teal-500/30 shadow-2xl relative overflow-hidden">
+      {/* Header Banner: Planetary Diurnal Mission Exposure Flight Planner */}
+      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 relative overflow-hidden">
         <div className="relative z-10 max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-300 text-xs font-semibold uppercase tracking-wider">
-            <CalendarCheck2 className="w-3.5 h-3.5" />
-            <span>Feature 08: &quot;Your Day, Breathe Better&quot;</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
+            <CalendarCheck2 className="w-3.5 h-3.5 text-cyan-400" />
+            <span>Mission Control • Diurnal Atmospheric Exposure Flight Planner</span>
           </div>
 
-          <h1 className="text-3xl font-black text-white tracking-tight">
+          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
             Personalized Daily Clean-Air Schedule
           </h1>
 
@@ -65,14 +65,16 @@ export default function PlannerPage() {
           </p>
 
           <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-slate-400">
-            <span className="flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-teal-400" /> Date: {plan.date}
+            <span className="flex items-center gap-1.5 font-mono text-cyan-300">
+              <Clock className="w-3.5 h-3.5 text-cyan-400" /> Date: {plan.date}
             </span>
             <span>•</span>
-            <span className="flex items-center gap-1.5">
+            <span className="flex items-center gap-1.5 font-mono text-slate-300">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
               <span>Tailored for {profile.hasChildren ? 'Children' : ''} {profile.hasElderly ? '• Seniors' : ''}</span>
             </span>
+            <span>•</span>
+            <span className="font-mono text-cyan-300/80">MIXING: DIURNAL SOLAR CYCLE</span>
           </div>
         </div>
       </div>
@@ -80,15 +82,15 @@ export default function PlannerPage() {
       {/* Time Slot Filters */}
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-center gap-2 text-xs">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <span className="text-slate-300 font-medium">Filter by time slot:</span>
+          <Filter className="w-4 h-4 text-cyan-400" />
+          <span className="telemetry-tag text-slate-300">Time Vector:</span>
           {(['all', 'morning', 'afternoon', 'evening', 'night'] as const).map((slot) => (
             <button
               key={slot}
               onClick={() => setSelectedSlot(slot)}
-              className={`px-3 py-1.5 rounded-lg capitalize transition-all ${selectedSlot === slot
-                ? 'bg-teal-500 text-slate-950 font-bold shadow-md shadow-teal-500/20'
-                : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
+              className={`px-3 py-1.5 rounded-lg capitalize transition-all text-xs font-semibold ${selectedSlot === slot
+                ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/25'
+                : 'mission-panel text-slate-400 hover:text-white'
                 }`}
             >
               {slot}
@@ -96,9 +98,9 @@ export default function PlannerPage() {
           ))}
         </div>
 
-        <div className="text-[11px] text-slate-400 flex items-center gap-1">
-          <Info className="w-3.5 h-3.5 text-teal-400" />
-          <span>Recommendations do not guarantee zero exposure; they minimize relative biological intake.</span>
+        <div className="text-[11px] text-slate-400 flex items-center gap-1 font-mono">
+          <Info className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Calculated via thermal convection & solar boundary layer expansion.</span>
         </div>
       </div>
 
@@ -111,9 +113,9 @@ export default function PlannerPage() {
           return (
             <div
               key={rec.id}
-              className={`p-6 rounded-2xl bg-slate-900/90 border transition-all shadow-lg ${isUrgent
-                ? 'border-red-500/40 bg-gradient-to-r from-red-950/20 via-slate-900 to-slate-900'
-                : 'border-slate-800/80 hover:border-slate-700'
+              className={`mission-panel p-6 rounded-2xl transition-all shadow-xl ${isUrgent
+                ? 'border-red-500/50 shadow-[0_0_24px_rgba(239,68,68,0.15)] ring-1 ring-red-500/30'
+                : 'hover:border-cyan-500/40'
                 }`}
             >
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800/80 pb-4">

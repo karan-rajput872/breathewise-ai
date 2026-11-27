@@ -7,7 +7,27 @@ export type AQICategory =
   | 'Poor'
   | 'Very Poor'
   | 'Severe'
-  | 'Hazardous';
+  | 'Hazardous'
+  | 'Insufficient Data';
+
+export type DataSourceType =
+  | 'OFFICIAL_CAAQMS_STATION'
+  | 'VERIFIED_SENSOR'
+  | 'ATMOSPHERIC_MODEL_GRID'
+  | 'HISTORICAL_OBSERVATION'
+  | 'UNAVAILABLE';
+
+export type DataQualityStatus =
+  | 'VERIFIED'
+  | 'INDICATIVE'
+  | 'ESTIMATED'
+  | 'CALIBRATED_FALLBACK';
+
+export type DataFreshnessStatus =
+  | 'LIVE'
+  | 'RECENT'
+  | 'STALE'
+  | 'OFFLINE';
 
 export interface PollutantSubIndex {
   pollutant: string;
@@ -29,11 +49,20 @@ export interface AQICalculationResult {
   subIndices: Record<string, PollutantSubIndex>;
   isDemonstrationData: boolean;
   dataSource: string;
+  sourceType: DataSourceType;
+  qualityStatus: DataQualityStatus;
+  freshnessStatus: DataFreshnessStatus;
   dataTimestamp: string;
   calculatedAt: string;
   healthStatement: string;
   cautionaryStatement: string;
   colorCode: string;
+  stationOrGridName?: string;
+  stationCoordinates?: {
+    latitude: number;
+    longitude: number;
+  };
+  distanceKm?: number;
   dataCompleteness: {
     totalPollutantsProvided: number;
     hasParticulateMatter: boolean;
@@ -61,12 +90,24 @@ export type HumidityCategory =
   | 'Humid'
   | 'Very Humid';
 
+export type CondensationRiskLevel =
+  | 'Low'
+  | 'Moderate'
+  | 'High'
+  | 'Severe';
+
 export interface WeatherData {
   temperature: number;
   apparentTemperature: number;
   humidity: number; // Relative humidity percentage (0-100)
   relativeHumidity?: number; // Alias for clarity
   dewPoint?: number; // Dew point temperature in Celsius
+  absoluteHumidity?: number; // Absolute humidity in g/m³
+  vaporPressure?: number; // Actual water vapor pressure in hPa
+  saturationVaporPressure?: number; // Saturation vapor pressure in hPa
+  wetBulbTemperature?: number; // Wet-bulb temperature in °C (Stull formulation)
+  condensationRisk?: CondensationRiskLevel; // Condensation risk assessment
+  surfaceThermalMargin?: number; // Difference between ambient and dew point in °C
   humidityCategory?: HumidityCategory;
   humidityComfortExplanation?: string;
   vaporPressureDeficit?: number; // Vapor pressure deficit in kPa
@@ -89,5 +130,6 @@ export interface HourlyForecastItem {
   humidity: number;
   relativeHumidity?: number;
   dewPoint?: number;
+  absoluteHumidity?: number;
   category: AQICategory;
 }

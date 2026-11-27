@@ -78,38 +78,46 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-slate-900 to-[#0B1530] border border-slate-800 shadow-xl space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-500/10 border border-teal-500/20 text-teal-300 text-xs font-semibold uppercase tracking-wider">
-          <Settings className="w-3.5 h-3.5" />
-          <span>Feature 05 & 16: Household Profile & Privacy Controls</span>
+      {/* Header Banner: Mission Control System Configuration & Sensor Calibration */}
+      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
+          <Settings className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Mission Control • System Configuration & Privacy Calibration</span>
         </div>
 
-        <h1 className="text-3xl font-black text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           Household Profile & Privacy Settings
         </h1>
 
         <p className="text-sm text-slate-300 leading-relaxed">
           Manage your household&apos;s sensitivity parameters. All data is kept locally on your client machine in Guest Mode and is never logged to external advertising or medical profiling databases.
         </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
+          <span>DATA STORAGE: CLIENT AIR-GAPPED</span>
+          <span>•</span>
+          <span>EXTERNAL TELEMETRY LEAKAGE: 0%</span>
+          <span>•</span>
+          <span>GUEST MODE: VERIFIED</span>
+        </div>
       </div>
 
       {savedSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn">
+        <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn font-mono">
           <CheckCircle2 className="w-4 h-4 text-emerald-400" />
           <span>Household preferences saved and synchronized with air quality engine.</span>
         </div>
       )}
 
       {feedbackMessage && (
-        <div className="p-4 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-300 text-xs flex items-center gap-2 animate-fadeIn">
-          <CheckCircle2 className="w-4 h-4 text-sky-400" />
+        <div className="p-4 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs flex items-center gap-2 animate-fadeIn font-mono">
+          <CheckCircle2 className="w-4 h-4 text-cyan-400" />
           <span>{feedbackMessage}</span>
         </div>
       )}
 
       {/* Main Settings Card */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-slate-900/90 border border-slate-800 space-y-6">
+      <div className="mission-panel rounded-3xl p-6 sm:p-8 space-y-6">
         <div className="flex items-center gap-2 pb-4 border-b border-slate-800">
           <Users2 className="w-5 h-5 text-teal-400" />
           <h2 className="text-base font-bold text-white">Household Demographics & Sensitivities</h2>

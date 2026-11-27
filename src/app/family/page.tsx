@@ -24,20 +24,28 @@ export default function FamilyPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner */}
-      <div className="p-6 sm:p-8 rounded-2xl bg-gradient-to-r from-indigo-950/40 via-slate-900 to-slate-900 border border-indigo-500/30 shadow-2xl space-y-3">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/20 text-indigo-300 text-xs font-semibold uppercase tracking-wider">
-          <Users2 className="w-3.5 h-3.5" />
-          <span>Feature 10: Family Protection Intelligence</span>
+      {/* Header Banner: Planetary Mission Crew Protection Console */}
+      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
+          <Users2 className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Mission Control • Crew & Household Biosphere Defense</span>
         </div>
 
-        <h1 className="text-3xl font-black text-white tracking-tight">
+        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
           Vulnerability-Specific Health Defense
         </h1>
 
         <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
           Air pollution does not affect every body equally. Children breathe 50% more air per pound of body weight than adults, while older adults face acute cardiovascular stress during particulate spikes.
         </p>
+
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
+          <span>CREW PROFILES: ACTIVE</span>
+          <span>•</span>
+          <span>PULMONARY RISK MODEL: CPCB/WHO</span>
+          <span>•</span>
+          <span>STATUS: ARMED</span>
+        </div>
 
         {/* Medical Disclaimers Banner */}
         <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-3 mt-4">
@@ -51,8 +59,8 @@ export default function FamilyPage() {
       {/* Demographic Cards Grid with Direct Interactive Controls */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {/* 1. Children & School-going youth */}
-        <div className={`p-6 rounded-2xl bg-slate-900/90 border transition-all space-y-4 ${
-          profile.hasChildren ? 'border-pink-500/40 shadow-[0_0_20px_rgba(236,72,153,0.1)]' : 'border-slate-800'
+        <div className={`mission-panel p-6 rounded-2xl transition-all space-y-4 ${
+          profile.hasChildren ? 'border-pink-500/50 shadow-[0_0_24px_rgba(236,72,153,0.15)] ring-1 ring-pink-500/30' : 'border-slate-800'
         }`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-3">
@@ -101,8 +109,8 @@ export default function FamilyPage() {
         </div>
 
         {/* 2. Elderly Members */}
-        <div className={`p-6 rounded-2xl bg-slate-900/90 border transition-all space-y-4 ${
-          profile.hasElderly ? 'border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.1)]' : 'border-slate-800'
+        <div className={`mission-panel p-6 rounded-2xl transition-all space-y-4 ${
+          profile.hasElderly ? 'border-amber-500/50 shadow-[0_0_24px_rgba(245,158,11,0.15)] ring-1 ring-amber-500/30' : 'border-slate-800'
         }`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-3">
@@ -149,8 +157,8 @@ export default function FamilyPage() {
         </div>
 
         {/* 3. Sensitive Airways (Asthma, COPD, Allergies) */}
-        <div className={`p-6 rounded-2xl bg-slate-900/90 border transition-all space-y-4 ${
-          profile.hasRespiratorySensitivities ? 'border-rose-500/40 shadow-[0_0_20px_rgba(244,63,94,0.1)]' : 'border-slate-800'
+        <div className={`mission-panel p-6 rounded-2xl transition-all space-y-4 ${
+          profile.hasRespiratorySensitivities ? 'border-rose-500/50 shadow-[0_0_24px_rgba(244,63,94,0.15)] ring-1 ring-rose-500/30' : 'border-slate-800'
         }`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-3">
@@ -195,8 +203,8 @@ export default function FamilyPage() {
         </div>
 
         {/* 4. Outdoor Workers & Commuters */}
-        <div className={`p-6 rounded-2xl bg-slate-900/90 border transition-all space-y-4 ${
-          profile.outdoorWorkerInFamily ? 'border-teal-500/40 shadow-[0_0_20px_rgba(20,184,166,0.1)]' : 'border-slate-800'
+        <div className={`mission-panel p-6 rounded-2xl transition-all space-y-4 ${
+          profile.outdoorWorkerInFamily ? 'border-cyan-500/50 shadow-[0_0_24px_rgba(6,182,212,0.15)] ring-1 ring-cyan-500/30' : 'border-slate-800'
         }`}>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
             <div className="flex items-center gap-3">

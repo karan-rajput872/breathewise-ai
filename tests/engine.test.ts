@@ -20,18 +20,30 @@ describe('Central Pollution Control Board (CPCB) AQI Engine', () => {
 
     // > 250 -> Severe (401 - 500)
     expect(calculateSubIndex('pm2_5', 350).category).toBe('Severe');
+
+    // NH3 (Ammonia) breakpoints (CPCB 2014)
+    expect(calculateSubIndex('nh3', 100).category).toBe('Good');
+    expect(calculateSubIndex('nh3', 300).category).toBe('Satisfactory');
+
+    // Lead (Pb) breakpoints (CPCB 2014)
+    expect(calculateSubIndex('lead', 0.4).category).toBe('Good');
+    expect(calculateSubIndex('lead', 0.8).category).toBe('Satisfactory');
+    expect(calculateSubIndex('lead', 2.5).category).toBe('Poor');
   });
 
   it('enforces CPCB minimum data criteria: at least 3 pollutants with PM required', () => {
-    // Only 2 pollutants provided (PM2.5 and PM10) -> Should compute proxy but flag lack of official 3-parameter criteria
+    // Only 2 pollutants provided (PM2.5 and PM10) -> Must return null composite AQI
     const partialResult = calculateCPCBAQI({ pm2_5: 85, pm10: 150 });
     expect(partialResult.dataCompleteness.hasSufficientDataForStandard).toBe(false);
     expect(partialResult.dataCompleteness.hasParticulateMatter).toBe(true);
+    expect(partialResult.aqi).toBeNull();
+    expect(partialResult.category).toBe('Insufficient Data');
 
     // 3 pollutants without PM -> fails PM requirement
     const noPMResult = calculateCPCBAQI({ no2: 50, so2: 30, co: 1.2 });
     expect(noPMResult.dataCompleteness.hasSufficientDataForStandard).toBe(false);
     expect(noPMResult.dataCompleteness.hasParticulateMatter).toBe(false);
+    expect(noPMResult.aqi).toBeNull();
 
     // Complete valid dataset: PM2.5, PM10, NO2 -> satisfies criteria
     const validResult = calculateCPCBAQI({ pm2_5: 95, pm10: 160, no2: 60 });

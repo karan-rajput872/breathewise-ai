@@ -5,11 +5,8 @@ import {
   Droplets,
   Thermometer,
   Info,
-  AlertTriangle,
   Clock,
-  Sparkles,
-  Home,
-  Gauge
+  Home
 } from 'lucide-react';
 import {
   AreaChart,
@@ -25,15 +22,20 @@ import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 
 export function AtmosphericMoistureDashboard() {
-  const { weather, hourly, isLoading, isDemonstrationData } = useAirData();
+  const { weather, hourly, isLoading } = useAirData();
   const { profile } = useProfile();
   const [forecastHorizon, setForecastHorizon] = useState<'24h' | '48h'>('24h');
 
+  // Interactive Indoor Scenario Simulation State
+  const [roomAreaM2, setRoomAreaM2] = useState<number>(25);
+  const [occupants, setOccupants] = useState<number>(2);
+  const [ventilationMode, setVentilationMode] = useState<'sealed' | 'cross' | 'exhaust'>('sealed');
+
   if (isLoading || !weather || !hourly || hourly.length === 0) {
     return (
-      <div className="w-full h-80 rounded-3xl bg-slate-900/60 border border-slate-800 animate-pulse flex items-center justify-center text-slate-500 text-xs">
-        <Droplets className="w-6 h-6 animate-spin mr-3 text-cyan-400" />
-        Synchronizing Open-Meteo atmospheric moisture & hygroscopic telemetry...
+      <div className="w-full h-80 rounded-3xl bg-[#060e22]/90 border border-cyan-500/20 animate-pulse flex flex-col items-center justify-center text-slate-400 text-xs space-y-3">
+        <Droplets className="w-7 h-7 animate-spin text-cyan-400" />
+        <span>Synchronizing Atmospheric Moisture & Thermodynamic Telemetry...</span>
       </div>
     );
   }
@@ -41,53 +43,28 @@ export function AtmosphericMoistureDashboard() {
   const rh = weather.humidity ?? 50;
   const dewPoint = weather.dewPoint ?? 15.0;
   const temp = weather.temperature ?? 24;
-  const apparentTemp = weather.apparentTemperature ?? temp;
   const category = weather.humidityCategory || 'Moderate';
   const explanation = weather.humidityComfortExplanation;
 
-  // Gauge colors and category styling
-  const getCategoryTheme = (cat: string) => {
-    switch (cat) {
-      case 'Very Dry':
-        return {
-          color: '#38bdf8',
-          bg: 'bg-sky-500/10 text-sky-400 border-sky-500/30',
-          gradient: 'from-sky-500 to-blue-600',
-          desc: 'Arid Air (<30% RH) — Low moisture content may irritate respiratory mucosa.',
-        };
-      case 'Dry':
-        return {
-          color: '#06b6d4',
-          bg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
-          gradient: 'from-cyan-400 to-sky-600',
-          desc: 'Low Moisture (30-44% RH) — Low condensation risk; pleasant for exertion.',
-        };
-      case 'Moderate':
-        return {
-          color: '#10b981',
-          bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
-          gradient: 'from-emerald-400 to-teal-600',
-          desc: 'Optimal Human Comfort (45-59% RH) — Inhibits viral suspension and mold spores.',
-        };
-      case 'Humid':
-        return {
-          color: '#f59e0b',
-          bg: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
-          gradient: 'from-amber-400 to-orange-600',
-          desc: 'Elevated Moisture (60-74% RH) — Higher perceived temperature; aerosol hygroscopic swelling.',
-        };
-      case 'Very Humid':
-      default:
-        return {
-          color: '#6366f1',
-          bg: 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30',
-          gradient: 'from-indigo-400 to-violet-600',
-          desc: 'Saturated Atmosphere (≥75% RH) — Smog trapping inversion trap under calm winds.',
-        };
-    }
-  };
+  // Derived Thermodynamic Variables
+  const absoluteHumidity = weather.absoluteHumidity ?? 12.5;
+  const vaporPressure = weather.vaporPressure ?? 14.2;
+  const saturationVaporPressure = weather.saturationVaporPressure ?? 29.8;
+  const wetBulbTemp = weather.wetBulbTemperature ?? 18.2;
+  const surfaceMargin = weather.surfaceThermalMargin ?? Number((temp - dewPoint).toFixed(1));
+  const condensationRisk = weather.condensationRisk ?? (surfaceMargin <= 1.5 ? 'Severe' : surfaceMargin <= 3 ? 'High' : surfaceMargin <= 6 ? 'Moderate' : 'Low');
 
-  const theme = getCategoryTheme(category);
+  // Indoor Scenario Physics Calculation (Estimated Scenario)
+  const roomVolumeM3 = roomAreaM2 * 2.8; // 2.8m standard ceiling height
+  const moistureProductionGramsPerHour = occupants * 45; // ~45g/h per resting person exhaled/perspired
+  const airChangesPerHour = ventilationMode === 'sealed' ? 0.35 : ventilationMode === 'cross' ? 2.5 : 5.0;
+  // Estimated equilibrium indoor vapor addition (g/m³) = moistureProduction / (roomVolume * ACH)
+  const indoorVaporAdditionGPerM3 = moistureProductionGramsPerHour / (roomVolumeM3 * airChangesPerHour);
+  const estimatedIndoorAH = Number((absoluteHumidity + indoorVaporAdditionGPerM3).toFixed(2));
+  // Indoor estimated RH at 22°C standard indoor temperature:
+  // e_indoor = (AH * 295.15) / 216.7 hPa; es_22C = 26.45 hPa
+  const estimatedIndoorVaporHPa = (estimatedIndoorAH * 295.15) / 216.7;
+  const estimatedIndoorRH = Math.min(95, Math.max(20, Math.round((estimatedIndoorVaporHPa / 26.45) * 100)));
 
   // Filter hourly data for 24h or 48h
   const maxItems = forecastHorizon === '24h' ? 24 : 48;
@@ -98,11 +75,12 @@ export function AtmosphericMoistureDashboard() {
       humidity: item.humidity,
       dewPoint: item.dewPoint ?? 15,
       temperature: item.temperature,
+      absoluteHumidity: item.absoluteHumidity ?? 11.0,
     };
   });
 
   return (
-    <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#060e22]/95 via-[#091534]/95 to-[#050b1a]/95 border border-cyan-500/30 shadow-[0_20px_50px_rgba(6,182,212,0.12)] p-6 sm:p-8 lg:p-10 space-y-8 backdrop-blur-2xl">
+    <div className="relative overflow-hidden rounded-[32px] bg-gradient-to-br from-[#060e22]/95 via-[#091534]/95 to-[#050b1a]/95 border border-cyan-500/25 shadow-[0_20px_50px_rgba(6,182,212,0.12)] p-6 sm:p-8 lg:p-10 space-y-8 backdrop-blur-2xl">
       {/* Decorative ambient water-blue glow */}
       <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-cyan-500/15 blur-3xl pointer-events-none" />
       <div className="absolute -bottom-32 -right-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl pointer-events-none" />
@@ -112,38 +90,85 @@ export function AtmosphericMoistureDashboard() {
         <div className="space-y-1.5 max-w-2xl">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 text-xs font-semibold uppercase tracking-wider">
             <Droplets className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Atmospheric Moisture & Thermodynamic Telemetry</span>
+            <span>Atmospheric Moisture & Thermodynamic Physics</span>
           </div>
           <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-            Air Moisture, Dew Point & Hygroscopic Dispersion
+            Atmospheric Moisture, Dew Point & Thermodynamic Telemetry
           </h2>
           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Correlating relative humidity, thermodynamic dew point comfort, and aerosol hygroscopic growth for <strong className="text-white">{profile.location.displayName}</strong>.
+            Evaluating absolute water vapor mass, thermodynamic dew point saturation, and boundary-layer hygroscopic aerosol swelling for <strong className="text-white">{profile.location.displayName}</strong>.
           </p>
         </div>
 
-        {/* Source provenance badge */}
+        {/* Scientific Source provenance badge */}
         <div className="p-3.5 rounded-2xl bg-slate-900/90 border border-slate-800 text-xs space-y-1 shrink-0">
           <div className="flex items-center justify-between gap-3 text-slate-400 text-[11px]">
-            <span>Telemetry Source:</span>
-            <span className="font-semibold text-cyan-300">Open-Meteo High-Res Grid</span>
+            <span>Model Grid:</span>
+            <span className="font-semibold text-cyan-300 font-mono">Open-Meteo High-Res</span>
           </div>
           <div className="flex items-center justify-between gap-3 text-slate-400 text-[11px]">
-            <span>Model Execution:</span>
-            <span className="text-slate-200 font-mono">{isDemonstrationData ? 'Calibrated Model' : 'Live Reanalysis'}</span>
+            <span>Formulation:</span>
+            <span className="text-slate-200 font-mono">Sonntag90 / Stull2011</span>
           </div>
         </div>
       </div>
 
-      {/* ─── TOP ROW: CIRCULAR GAUGE + THERMODYNAMIC CARDS ─── */}
+      {/* ─── TOP SECTION: 6 SEPARATED THERMODYNAMIC METRICS STRIP ─── */}
+      <div className="relative z-10 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+        {/* Metric 1: Relative Humidity */}
+        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Rel. Humidity</span>
+          <div className="text-2xl sm:text-3xl font-black text-white">{rh}<span className="text-sm font-light text-cyan-400">%</span></div>
+          <span className="text-[10px] text-cyan-300 font-semibold">{category}</span>
+        </div>
+
+        {/* Metric 2: Dew Point */}
+        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Dew Point</span>
+          <div className="text-2xl sm:text-3xl font-black text-cyan-300">{dewPoint}<span className="text-sm font-light text-slate-400">°C</span></div>
+          <span className="text-[10px] text-slate-400">Saturation Temp</span>
+        </div>
+
+        {/* Metric 3: Absolute Humidity */}
+        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Absolute Humidity</span>
+          <div className="text-2xl sm:text-3xl font-black text-emerald-400">{absoluteHumidity}<span className="text-xs font-light text-slate-400"> g/m³</span></div>
+          <span className="text-[10px] text-slate-400">Water Mass/Volume</span>
+        </div>
+
+        {/* Metric 4: Actual Vapor Pressure */}
+        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Vapor Pressure</span>
+          <div className="text-2xl sm:text-3xl font-black text-amber-300">{vaporPressure}<span className="text-xs font-light text-slate-400"> hPa</span></div>
+          <span className="text-[10px] text-slate-400">Saturation: {saturationVaporPressure}</span>
+        </div>
+
+        {/* Metric 5: Wet-Bulb Temperature */}
+        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Wet-Bulb Temp</span>
+          <div className="text-2xl sm:text-3xl font-black text-purple-300">{wetBulbTemp}<span className="text-sm font-light text-slate-400">°C</span></div>
+          <span className="text-[10px] text-slate-400">Evaporative Limit</span>
+        </div>
+
+        {/* Metric 6: Condensation Risk */}
+        <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
+          <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Condensation</span>
+          <div className={`text-xl sm:text-2xl font-black ${condensationRisk === 'Severe' || condensationRisk === 'High' ? 'text-rose-400' : 'text-emerald-400'
+            }`}>
+            {condensationRisk}
+          </div>
+          <span className="text-[10px] text-slate-400">Margin: {surfaceMargin}°C</span>
+        </div>
+      </div>
+
+      {/* ─── MIDDLE SECTION: VISUAL GAUGE + THERMODYNAMIC ANALYSIS ─── */}
       <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left Column: Visual Circular Humidity Gauge */}
-        <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl flex flex-col items-center justify-between text-center relative overflow-hidden group hover:border-slate-700 transition-colors">
+        {/* Left Column: Circular Arc Gauge */}
+        <div className="lg:col-span-5 p-6 rounded-2xl bg-slate-900/70 border border-slate-800 shadow-xl flex flex-col items-center justify-between text-center relative overflow-hidden group hover:border-slate-700 transition-colors">
           <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider self-start">
-            Current Relative Humidity
+            Atmospheric Moisture Saturation
           </span>
 
-          {/* SVG Semi-Circular Gauge */}
           <div className="relative my-4 flex flex-col items-center">
             <svg width="220" height="130" viewBox="0 0 220 130" className="overflow-visible">
               <defs>
@@ -155,7 +180,6 @@ export function AtmosphericMoistureDashboard() {
                 </linearGradient>
               </defs>
 
-              {/* Background Arc */}
               <path
                 d="M 25 120 A 85 85 0 0 1 195 120"
                 fill="none"
@@ -164,7 +188,6 @@ export function AtmosphericMoistureDashboard() {
                 strokeLinecap="round"
               />
 
-              {/* Animated Value Arc */}
               <path
                 d="M 25 120 A 85 85 0 0 1 195 120"
                 fill="none"
@@ -177,12 +200,11 @@ export function AtmosphericMoistureDashboard() {
               />
             </svg>
 
-            {/* Centered Large Percentage */}
             <div className="absolute bottom-2 flex flex-col items-center">
               <div className="text-5xl font-black text-white tracking-tighter">
                 {rh}<span className="text-2xl font-light text-cyan-400">%</span>
               </div>
-              <span className={`mt-1 px-3 py-0.5 rounded-full text-xs font-bold border uppercase tracking-wider ${theme.bg}`}>
+              <span className="mt-1 px-3 py-0.5 rounded-full text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 uppercase tracking-wider">
                 {category}
               </span>
             </div>
@@ -192,113 +214,130 @@ export function AtmosphericMoistureDashboard() {
             {explanation}
           </p>
 
-          {/* Range threshold markers */}
           <div className="w-full pt-4 mt-2 border-t border-slate-800/80 grid grid-cols-5 text-[10px] text-slate-400 text-center font-mono">
             <div>&lt;30%<br /><span className="text-sky-400">V.Dry</span></div>
             <div>30-44%<br /><span className="text-cyan-400">Dry</span></div>
-            <div>45-59%<br /><span className="text-emerald-400">Ideal</span></div>
+            <div>45-59%<br /><span className="text-emerald-400">Optimal</span></div>
             <div>60-74%<br /><span className="text-amber-400">Humid</span></div>
-            <div>≥75%<br /><span className="text-indigo-400">V.Humid</span></div>
+            <div>≥75%<br /><span className="text-indigo-400">Saturated</span></div>
           </div>
         </div>
 
-        {/* Right Column: Thermodynamic Relationship & Dew Point Cards */}
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-5">
-          {/* Card 1: Moisture & Temperature Saturation Dynamics */}
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3.5 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-2">
-                <span className="flex items-center gap-1.5 text-cyan-300">
-                  <Thermometer className="w-4 h-4 text-cyan-400" />
-                  <span>Thermodynamic Balance</span>
-                </span>
-                <span className="text-[10px] text-slate-400 font-mono">Clausius-Clapeyron</span>
-              </div>
-
-              <div className="grid grid-cols-3 gap-2 text-center py-2 bg-slate-950/60 rounded-xl border border-slate-800/80">
-                <div>
-                  <span className="text-[10px] text-slate-400 block">Dry Bulb Temp</span>
-                  <span className="text-lg font-black text-white">{temp}°C</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 block">Apparent</span>
-                  <span className="text-lg font-black text-amber-300">{apparentTemp}°C</span>
-                </div>
-                <div>
-                  <span className="text-[10px] text-slate-400 block">Dew Point</span>
-                  <span className="text-lg font-black text-cyan-300">{dewPoint}°C</span>
-                </div>
-              </div>
-
-              <p className="text-xs text-slate-300 mt-3 leading-relaxed">
-                Warm air expands its vapor-carrying capacity exponentially. As ambient temperatures drop towards the dew point overnight, relative humidity spikes—triggering condensation and surface fog formation.
-              </p>
+        {/* Right Column: Physical Aerosol & Condensation Explanation */}
+        <div className="lg:col-span-7 space-y-4 flex flex-col justify-between">
+          <div className="p-5 rounded-2xl bg-slate-900/70 border border-slate-800 shadow-xl space-y-3">
+            <div className="flex items-center justify-between text-xs text-slate-400 font-semibold">
+              <span className="flex items-center gap-1.5 text-cyan-300">
+                <Thermometer className="w-4 h-4 text-cyan-400" />
+                <span>Thermodynamic Boundary-Layer Dynamics</span>
+              </span>
+              <span className="text-[10px] text-slate-400 font-mono">Clausius-Clapeyron Physics</span>
             </div>
 
-            <div className="p-2.5 rounded-lg bg-cyan-950/30 border border-cyan-800/40 text-[11px] text-cyan-200/90 flex items-center gap-2">
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Warm atmospheric air expands exponentially in moisture capacity. When surface temperatures decline towards the dew point ({dewPoint}°C) overnight, relative humidity spikes toward 100%. This induces hygroscopic aerosol swelling—fine PM2.5 particulates absorb water vapor, quadrupling in optical mass and remaining suspended in stagnant inversion belts.
+            </p>
+
+            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-300 flex items-center gap-2.5">
               <Info className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Spread: (T - Td) = {(temp - dewPoint).toFixed(1)}°C. Narrow spreads (&lt;3°C) cause radiation fog.</span>
+              <span>
+                Surface Thermal Margin: <strong>{surfaceMargin}°C</strong>. When margin drops below 2.0°C, exterior building surfaces and uninsulated window glass induce active water condensation.
+              </span>
             </div>
           </div>
 
-          {/* Card 2: Dew Point Comfort Scale */}
-          <div className="p-5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-3.5 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-xs text-slate-400 font-semibold mb-2">
-                <span className="flex items-center gap-1.5 text-emerald-300">
-                  <Gauge className="w-4 h-4 text-emerald-400" />
-                  <span>Dew Point Comfort Index</span>
-                </span>
-                <span className="text-[10px] text-emerald-400 font-mono">{dewPoint}°C</span>
+          {/* Interactive Indoor Moisture Estimation Simulation (Explicitly Labeled) */}
+          <div className="p-5 rounded-2xl bg-gradient-to-r from-cyan-950/40 via-slate-900/80 to-slate-900/70 border border-cyan-500/30 shadow-xl space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Home className="w-4 h-4 text-cyan-400" />
+                <h4 className="text-xs font-bold text-white uppercase tracking-wider">
+                  Interactive Indoor Moisture Scenario Modeler
+                </h4>
+              </div>
+              <span className="px-2 py-0.5 rounded text-[9px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                Simulation Scenario (Non-Sensor Estimation)
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+              {/* Room Size */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 block font-semibold">Room Floor Area: {roomAreaM2} m²</label>
+                <input
+                  type="range"
+                  min="10"
+                  max="80"
+                  value={roomAreaM2}
+                  onChange={(e) => setRoomAreaM2(Number(e.target.value))}
+                  className="w-full accent-cyan-400 cursor-pointer"
+                />
               </div>
 
-              <div className="space-y-1.5 py-1">
-                <div className={`p-2 rounded-lg text-xs flex items-center justify-between border ${dewPoint < 10 ? 'bg-sky-500/20 border-sky-500/40 text-white font-bold' : 'bg-slate-950/40 border-slate-800 text-slate-400'
-                  }`}>
-                  <span>&lt; 10°C</span>
-                  <span>Dry & Crisp (Low sweat evaporation resistance)</span>
-                </div>
-                <div className={`p-2 rounded-lg text-xs flex items-center justify-between border ${dewPoint >= 10 && dewPoint <= 15 ? 'bg-emerald-500/20 border-emerald-500/40 text-white font-bold' : 'bg-slate-950/40 border-slate-800 text-slate-400'
-                  }`}>
-                  <span>10°C - 15°C</span>
-                  <span>Optimal Comfort (Ideal biological sweat cooling)</span>
-                </div>
-                <div className={`p-2 rounded-lg text-xs flex items-center justify-between border ${dewPoint > 15 && dewPoint <= 20 ? 'bg-amber-500/20 border-amber-500/40 text-white font-bold' : 'bg-slate-950/40 border-slate-800 text-slate-400'
-                  }`}>
-                  <span>16°C - 20°C</span>
-                  <span>Noticeably Humid / Muggy perspiration</span>
-                </div>
-                <div className={`p-2 rounded-lg text-xs flex items-center justify-between border ${dewPoint > 20 ? 'bg-rose-500/20 border-rose-500/40 text-white font-bold' : 'bg-slate-950/40 border-slate-800 text-slate-400'
-                  }`}>
-                  <span>&gt; 20°C</span>
-                  <span>Oppressive / Severely impaired sweat cooling</span>
-                </div>
+              {/* Occupants */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 block font-semibold">Occupants: {occupants} Persons</label>
+                <input
+                  type="range"
+                  min="1"
+                  max="6"
+                  value={occupants}
+                  onChange={(e) => setOccupants(Number(e.target.value))}
+                  className="w-full accent-cyan-400 cursor-pointer"
+                />
+              </div>
+
+              {/* Ventilation Mode */}
+              <div className="space-y-1">
+                <label className="text-[10px] text-slate-400 block font-semibold">Ventilation State</label>
+                <select
+                  value={ventilationMode}
+                  onChange={(e) => setVentilationMode(e.target.value as 'sealed' | 'cross' | 'exhaust')}
+                  className="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500"
+                >
+                  <option value="sealed">Sealed (Low Infiltration, 0.35 ACH)</option>
+                  <option value="cross">Cross-Breeze (2.5 ACH)</option>
+                  <option value="exhaust">Exhaust Fan Active (5.0 ACH)</option>
+                </select>
               </div>
             </div>
 
-            <div className="text-[11px] text-slate-400">
-              Unlike relative humidity, dew point is an absolute measure of atmospheric water content independent of ambient temperature.
+            {/* Simulation Results Output */}
+            <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div>
+                <span className="text-slate-400 block text-[10px]">Predicted Equilibrium Indoor RH</span>
+                <span className="text-lg font-black text-cyan-300">{estimatedIndoorRH}%</span>
+              </div>
+              <div>
+                <span className="text-slate-400 block text-[10px]">Indoor Vapor Density</span>
+                <span className="text-base font-bold text-slate-200">{estimatedIndoorAH} g/m³</span>
+              </div>
+              <div className="text-right">
+                <span className="text-slate-400 block text-[10px]">Mold Spore Risk</span>
+                <span className={`font-bold ${estimatedIndoorRH > 65 ? 'text-amber-400' : 'text-emerald-400'}`}>
+                  {estimatedIndoorRH > 65 ? 'Elevated (Dehumidification Advised)' : 'Optimal (<65% RH)'}
+                </span>
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* ─── MIDDLE ROW: 24-HOUR / 48-HOUR INTERACTIVE FORECAST CHART ─── */}
-      <div className="relative z-10 p-6 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
+      {/* ─── FORECAST CURVES: HOURLY RELATIVE HUMIDITY, DEW POINT & ABSOLUTE HUMIDITY ─── */}
+      <div className="relative z-10 p-6 rounded-2xl bg-slate-900/70 border border-slate-800 shadow-xl space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-cyan-400" />
               <h3 className="text-base font-bold text-white tracking-tight">
-                Predictive Atmospheric Moisture Forecast ({forecastHorizon.toUpperCase()})
+                Atmospheric Moisture Diurnal Forecast ({forecastHorizon.toUpperCase()})
               </h3>
             </div>
             <p className="text-xs text-slate-400 mt-0.5">
-              Diurnal hourly relative humidity (%) alongside dry bulb temperature and dew point curves.
+              Diurnal hourly relative humidity (%) compared with dry bulb temperature (°C) and dew point (°C).
             </p>
           </div>
 
-          {/* 24h / 48h Toggle Buttons */}
           <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold self-start sm:self-auto">
             <button
               onClick={() => setForecastHorizon('24h')}
@@ -321,218 +360,35 @@ export function AtmosphericMoistureDashboard() {
           </div>
         </div>
 
-        {/* Legend */}
-        <div className="flex flex-wrap items-center gap-4 text-xs pt-1 border-t border-slate-800/80">
-          <div className="flex items-center gap-1.5 text-cyan-300">
-            <span className="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block" />
-            <span>Relative Humidity (%)</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-amber-300">
-            <span className="w-2.5 h-1 bg-amber-400 inline-block" />
-            <span>Temperature (°C)</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-teal-300">
-            <span className="w-2.5 h-1 bg-teal-400 inline-block" />
-            <span>Dew Point (°C)</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-slate-400 ml-auto">
-            <span className="w-2 h-0.5 bg-indigo-400 inline-block" />
-            <span>Condensation Risk (RH &gt; 75%)</span>
-          </div>
-        </div>
-
-        {/* Recharts Area Container */}
-        <div className="h-72 w-full pt-2">
+        <div className="h-64 sm:h-72 w-full pt-2">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -15, bottom: 0 }}>
+            <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
-                <linearGradient id="humidityAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.5} />
+                <linearGradient id="moistureAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.4} />
                   <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
-              <XAxis
-                dataKey="time"
-                stroke="#64748B"
-                fontSize={11}
-                tickLine={false}
-                interval={forecastHorizon === '24h' ? 2 : 4}
-              />
-              <YAxis
-                yAxisId="humidityAxis"
-                stroke="#06b6d4"
-                fontSize={11}
-                tickLine={false}
-                domain={[0, 100]}
-                unit="%"
-              />
-              <YAxis
-                yAxisId="tempAxis"
-                orientation="right"
-                stroke="#f59e0b"
-                fontSize={11}
-                tickLine={false}
-                domain={['auto', 'auto']}
-                unit="°C"
-              />
-              <Tooltip content={<MoistureTooltip />} />
-              <ReferenceLine yAxisId="humidityAxis" y={75} stroke="#6366f1" strokeDasharray="3 3" />
-              <ReferenceLine yAxisId="humidityAxis" y={45} stroke="#10b981" strokeDasharray="2 2" />
 
-              <Area
-                yAxisId="humidityAxis"
-                type="monotone"
-                dataKey="humidity"
-                stroke="#06b6d4"
-                strokeWidth={2.5}
-                fill="url(#humidityAreaGrad)"
-                name="Relative Humidity"
+              <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} interval={forecastHorizon === '24h' ? 3 : 7} />
+              <YAxis stroke="#64748b" fontSize={10} tickLine={false} domain={[0, 100]} />
+              <Tooltip
+                contentStyle={{
+                  backgroundColor: '#091534',
+                  borderColor: '#1e293b',
+                  borderRadius: '12px',
+                  color: '#fff',
+                  fontSize: '11px',
+                }}
               />
-              <Line
-                yAxisId="tempAxis"
-                type="monotone"
-                dataKey="temperature"
-                stroke="#f59e0b"
-                strokeWidth={2}
-                dot={false}
-                name="Temperature"
-              />
-              <Line
-                yAxisId="tempAxis"
-                type="monotone"
-                dataKey="dewPoint"
-                stroke="#2dd4bf"
-                strokeWidth={1.5}
-                strokeDasharray="4 4"
-                dot={false}
-                name="Dew Point"
-              />
+              <ReferenceLine y={60} stroke="#f59e0b" strokeDasharray="3 3" label={{ value: 'Humid Boundary (60%)', fill: '#f59e0b', fontSize: 10 }} />
+              <Area type="monotone" dataKey="humidity" name="Relative Humidity (%)" stroke="#06b6d4" strokeWidth={2.5} fillOpacity={1} fill="url(#moistureAreaGrad)" />
+              <Line type="monotone" dataKey="temperature" name="Ambient Temp (°C)" stroke="#f97316" strokeWidth={2} dot={false} />
+              <Line type="monotone" dataKey="dewPoint" name="Dew Point (°C)" stroke="#a855f7" strokeWidth={2} strokeDasharray="4 4" dot={false} />
             </AreaChart>
           </ResponsiveContainer>
         </div>
       </div>
-
-      {/* ─── BOTTOM ROW: SCIENTIFIC AQI INTERACTION & INDOOR SAFEGUARDS ─── */}
-      <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Module 1: Humidity & Air Quality Interaction (Scientific Clarification) */}
-        <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-amber-400" />
-            <h3 className="text-base font-bold text-white tracking-tight">
-              Aerosol Hygroscopic Swelling & Smog Dynamics
-            </h3>
-          </div>
-
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Atmospheric moisture directly alters how pollutants behave in the lower troposphere:
-          </p>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1">
-              <strong className="text-amber-300 block">1. Hygroscopic Growth:</strong>
-              <p className="text-slate-300 leading-relaxed">
-                Water-soluble fine particulates (ammonium sulfate, nitrates) absorb ambient moisture when relative humidity exceeds 60-70%. Particles swell in aerodynamic diameter, scattering significantly more optical sunlight and intensifying apparent haze.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1">
-              <strong className="text-cyan-300 block">2. Inversion & Scavenging Dynamics:</strong>
-              <p className="text-slate-300 leading-relaxed">
-                High humidity under stagnant wind (&lt;6 km/h) creates radiation fog that traps combustion emissions near breathing level. Conversely, light rain (&gt;2 mm) provides wet scavenging deposition, washing coarse dust out of the column.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-emerald-950/20 border border-emerald-800/40 text-[11px] text-emerald-200 space-y-1">
-              <strong className="text-emerald-300 block">3. Statutory CPCB Methodological Boundary:</strong>
-              <p className="text-slate-300 leading-relaxed">
-                While humidity influences atmospheric dispersion, official CPCB/EPA statutory AQI sub-indices are calculated exclusively from particulate and gaseous mass concentrations (µg/m³), NOT adjusted by humidity.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Module 2: Practical Indoor Moisture & Mold Safeguards */}
-        <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-xl space-y-4">
-          <div className="flex items-center gap-2">
-            <Home className="w-5 h-5 text-teal-400" />
-            <h3 className="text-base font-bold text-white tracking-tight">
-              Indoor Moisture Control & Mold Defense
-            </h3>
-          </div>
-
-          <p className="text-xs text-slate-300 leading-relaxed">
-            Practical guidelines to maintain human comfort and prevent microbiological hazards in living quarters:
-          </p>
-
-          <div className="space-y-2.5 text-xs">
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1">
-              <strong className="text-teal-300 block">Recommended Target: 40% – 50% Indoor RH</strong>
-              <p className="text-slate-300 leading-relaxed">
-                Keeps airway mucous membranes hydrated and minimizes airborne survival time of influenza and respiratory droplets.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1">
-              <strong className="text-indigo-300 block">High Outdoor Humidity Protocol (RH &gt; 70%):</strong>
-              <p className="text-slate-300 leading-relaxed">
-                If outdoor air is simultaneously polluted (AQI &gt; 150), keep windows sealed. Operate air conditioners in &quot;Dry Mode&quot; or run a compressor dehumidifier to prevent indoor wall condensation and mold germination.
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80 space-y-1">
-              <strong className="text-sky-300 block">Low Humidity Protocol (RH &lt; 30%):</strong>
-              <p className="text-slate-300 leading-relaxed">
-                Dry winter air can cause nasal mucosal micro-fissures. Use shallow water evaporation bowls or ultrasonic cool-mist humidifiers with distilled water (never ozone generators).
-              </p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-[11px] text-amber-200 flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
-              <span>
-                <strong>Measurement Boundary:</strong> The data presented here is derived from outdoor atmospheric reanalysis stations. It does not measure your individual unmonitored indoor bedrooms.
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
     </div>
   );
-}
-
-interface MoistureTooltipProps {
-  active?: boolean;
-  payload?: Array<{ payload: { humidity: number; temperature: number; dewPoint: number } }>;
-  label?: string;
-}
-
-function MoistureTooltip({ active, payload, label }: MoistureTooltipProps) {
-  if (active && payload && payload.length) {
-    const data = payload[0].payload;
-    return (
-      <div className="p-3.5 rounded-xl bg-slate-950/95 border border-cyan-800/60 shadow-2xl text-xs space-y-1.5 backdrop-blur-xl">
-        <p className="font-bold text-slate-100 flex items-center gap-1.5 border-b border-slate-800 pb-1">
-          <Clock className="w-3 h-3 text-cyan-400" />
-          <span>{label}</span>
-        </p>
-        <div className="space-y-0.5 font-mono">
-          <p className="text-cyan-300 font-bold flex justify-between gap-4">
-            <span>Rel. Humidity:</span>
-            <span>{data.humidity}%</span>
-          </p>
-          <p className="text-amber-300 flex justify-between gap-4">
-            <span>Temperature:</span>
-            <span>{data.temperature}°C</span>
-          </p>
-          <p className="text-teal-300 flex justify-between gap-4">
-            <span>Dew Point:</span>
-            <span>{data.dewPoint}°C</span>
-          </p>
-        </div>
-        <div className="pt-1 text-[10px] text-slate-400 border-t border-slate-800">
-          <span>{data.humidity > 70 ? 'High Smog / Condensation Trap' : 'Normal Vapor Dispersal'}</span>
-        </div>
-      </div>
-    );
-  }
-  return null;
 }

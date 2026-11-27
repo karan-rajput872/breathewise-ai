@@ -6,7 +6,7 @@ import { Leaf, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export function ImpactPreviewBanner() {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-950/60 via-slate-900 to-teal-950/60 border border-emerald-500/30 p-6 sm:p-8 shadow-xl">
+    <div className="mission-panel-glow hud-bracket relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
       <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">

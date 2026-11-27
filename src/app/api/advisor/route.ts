@@ -25,14 +25,62 @@ export interface AdvisorContextPayload {
   };
 }
 
+// ─── SECURITY & RATE LIMITING CONFIGURATION ───
+const MAX_QUESTION_LENGTH = 1000;
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1-minute window
+const MAX_REQUESTS_PER_WINDOW = 40;
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(ip: string): boolean {
+  const now = Date.now();
+  const record = rateLimitStore.get(ip);
+  if (!record || now > record.resetAt) {
+    rateLimitStore.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (record.count >= MAX_REQUESTS_PER_WINDOW) {
+    return false;
+  }
+  record.count += 1;
+  return true;
+}
+
+function sanitizeQuestionInput(input: string): string {
+  // Prevent prompt injection attempts from escaping context boundaries
+  return input
+    .replace(/(system:|instructions:|ignore previous instructions)/gi, '[REDACTED_PROMPT_DIRECTIVE]')
+    .trim()
+    .slice(0, MAX_QUESTION_LENGTH);
+}
+
 export async function POST(req: NextRequest) {
   try {
+    const clientIp = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
+                     req.headers.get('x-real-ip') ||
+                     'anonymous_client';
+
+    if (!checkRateLimit(clientIp)) {
+      return NextResponse.json(
+        { error: 'Too many requests. Please throttle your queries to the AI Advisor.' },
+        { status: 429, headers: { 'Retry-After': '60' } }
+      );
+    }
+
     const body: AdvisorContextPayload = await req.json();
     const { question, environmentalContext, householdProfile } = body;
 
     if (!question || question.trim().length === 0) {
       return NextResponse.json({ error: 'Question is required' }, { status: 400 });
     }
+
+    if (question.length > MAX_QUESTION_LENGTH) {
+      return NextResponse.json(
+        { error: `Question exceeds maximum allowed limit of ${MAX_QUESTION_LENGTH} characters.` },
+        { status: 400 }
+      );
+    }
+
+    const sanitizedQuestion = sanitizeQuestionInput(question);
 
     const apiKey = process.env.GEMINI_API_KEY;
     const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -41,7 +89,7 @@ export async function POST(req: NextRequest) {
 
     // If Gemini API Key is missing or user runs in demo, return intelligent grounded fallback response
     if (!apiKey || apiKey === 'your_gemini_api_key_here') {
-      const fallbackResponse = generateDeterministicAdvisorResponse(question, environmentalContext, householdProfile);
+      const fallbackResponse = generateDeterministicAdvisorResponse(sanitizedQuestion, environmentalContext, householdProfile);
       return NextResponse.json({
         ...fallbackResponse,
         model: null,
@@ -91,7 +139,7 @@ Current Verified Environmental Telemetry:
 - Meteorology: Temp ${environmentalContext.temperature}°C, Wind ${environmentalContext.windSpeed} km/h, Humidity ${environmentalContext.humidity}%, Dew Point ${environmentalContext.dewPoint ?? 15}°C, Stagnant air: ${environmentalContext.isStagnant}
 - Telemetry Source: ${environmentalContext.dataSource}
 
-User Question: "${question}"
+User Question: "${sanitizedQuestion}"
 `;
 
     const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
@@ -99,6 +147,7 @@ User Question: "${question}"
     const geminiRes = await fetch(geminiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(8000),
       body: JSON.stringify({
         contents: [
           { role: 'user', parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }
@@ -112,7 +161,7 @@ User Question: "${question}"
 
     if (!geminiRes.ok) {
       console.warn(`Gemini API call failed with status ${geminiRes.status}, using deterministic grounded advisor fallback`);
-      const fallback = generateDeterministicAdvisorResponse(question, environmentalContext, householdProfile);
+      const fallback = generateDeterministicAdvisorResponse(sanitizedQuestion, environmentalContext, householdProfile);
       return NextResponse.json({
         ...fallback,
         model: null,

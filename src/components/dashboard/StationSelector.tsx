@@ -49,15 +49,15 @@ export function StationSelector() {
   };
 
   return (
-    <div className="relative rounded-2xl bg-gradient-to-r from-[#080e22] via-[#09132e] to-[#080e22] border border-slate-800 p-4 sm:p-5 shadow-2xl backdrop-blur-xl space-y-3">
+    <div className="mission-panel relative rounded-2xl p-4 sm:p-5 shadow-2xl space-y-3 border-cyan-500/20">
       {/* Header bar: Title + Station Counter + Scroll Arrows */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2.5">
         <div className="flex items-center gap-2">
-          <Radio className="w-4 h-4 text-sky-400 animate-pulse" />
-          <h3 className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+          <Radio className="w-4 h-4 text-cyan-400 animate-pulse" />
+          <h3 className="telemetry-tag text-xs sm:text-sm font-bold text-white">
             Planetary Sensor Nodes // Synchronized Station Selector
           </h3>
-          <span className="text-[11px] font-mono text-slate-400 bg-slate-800/80 px-2 py-0.5 rounded-full hidden sm:inline">
+          <span className="text-[10px] font-mono text-cyan-300 bg-cyan-500/10 border border-cyan-500/20 px-2 py-0.5 rounded-full hidden sm:inline">
             {GLOBAL_MONITORING_CITIES.length} Stations Active
           </span>
         </div>

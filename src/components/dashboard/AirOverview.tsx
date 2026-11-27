@@ -33,7 +33,7 @@ export function AirOverview() {
   const color = aqiResult.colorCode;
 
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-slate-900/90 via-[#0B1530]/90 to-slate-900/90 border border-slate-800/80 shadow-2xl p-6 sm:p-8 backdrop-blur-xl">
+    <div className="mission-panel-glow hud-bracket relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
       {/* Decorative subtle background gradient blob */}
       <div
         className="absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-20 pointer-events-none"
@@ -44,11 +44,11 @@ export function AirOverview() {
         {/* Left Column: Big AQI Gauge and Category */}
         <div className="lg:col-span-5 flex flex-col items-start space-y-4">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-teal-500/10 text-teal-300 border border-teal-500/20">
+            <span className="telemetry-tag px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
               Live Air Intelligence
             </span>
             {isDemonstrationData && (
-              <span className="px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide uppercase bg-amber-500/10 text-amber-300 border border-amber-500/20">
+              <span className="telemetry-tag px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
                 Demonstration Model
               </span>
             )}
