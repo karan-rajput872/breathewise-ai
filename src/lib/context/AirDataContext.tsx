@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { AQICalculationResult, WeatherData, HourlyForecastItem } from '../../types/air';
 import { useProfile } from './ProfileContext';
 import { fetchLiveAirQuality, DEMONSTRATION_AIR_DATA, generateDemonstrationHourly } from '../services/open-meteo';
@@ -39,26 +39,62 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [isDemonstrationData, setIsDemonstrationData] = useState<boolean>(false);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestSequenceRef = useRef<number>(0);
+
   const loadDataForLocation = useCallback(async (lat: number, lon: number, name: string) => {
+    // 1. Cancel any prior in-flight fetch to eliminate race conditions
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const abortController = new AbortController();
+    abortControllerRef.current = abortController;
+
+    const currentSequence = ++requestSequenceRef.current;
     setIsLoading(true);
     setError(null);
+
     try {
-      const res = await fetchLiveAirQuality(lat, lon, name);
+      const res = await fetchLiveAirQuality(lat, lon, name, abortController.signal);
+
+      // If a newer request was dispatched while this was pending, drop stale response
+      if (currentSequence !== requestSequenceRef.current) {
+        return;
+      }
+
       setAqiResult(res.aqiResult);
       setWeather(res.weather);
       setHourly(res.hourly);
       setIsDemonstrationData(res.isFallback);
     } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return;
+      }
+      if (currentSequence !== requestSequenceRef.current) {
+        return;
+      }
       console.error('Error fetching live air data, falling back to demonstration state:', err);
       const fallbackResult = calculateCPCBAQI(DEMONSTRATION_AIR_DATA.current, 'Demonstration Fallback Dataset', true);
+      fallbackResult.canonicalLocationId = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+      fallbackResult.retrievalTime = new Date().toISOString();
       setAqiResult(fallbackResult);
       setWeather(DEMONSTRATION_AIR_DATA.weather);
       setHourly(generateDemonstrationHourly());
       setIsDemonstrationData(true);
       setError('Live sensors temporarily unreachable. Displaying calibrated demonstration environmental model.');
     } finally {
-      setIsLoading(false);
+      if (currentSequence === requestSequenceRef.current) {
+        setIsLoading(false);
+      }
     }
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
   }, []);
 
   useEffect(() => {

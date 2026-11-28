@@ -36,7 +36,7 @@ export function AirOverview() {
     );
   }
 
-  const aqi = aqiResult.aqi ?? 0;
+  const aqi = aqiResult.aqi;
   const category = aqiResult.category;
   const dominant = aqiResult.dominantPollutant;
   const color = aqiResult.colorCode;
@@ -81,7 +81,7 @@ export function AirOverview() {
               className="text-6xl sm:text-7xl font-black tracking-tighter"
               style={{ color }}
             >
-              {aqi}
+              {aqi !== null ? aqi : '--'}
             </div>
             <div className="space-y-1">
               <span
@@ -91,7 +91,7 @@ export function AirOverview() {
                 {category}
               </span>
               <p className="text-xs text-slate-300 font-medium">
-                Dominant: <strong className="text-white">{dominant || 'PM2.5'}</strong>
+                Dominant: <strong className="text-white">{dominant || 'N/A'}</strong>
               </p>
             </div>
           </div>

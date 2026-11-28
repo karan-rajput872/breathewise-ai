@@ -54,6 +54,9 @@ export interface AQICalculationResult {
   freshnessStatus: DataFreshnessStatus;
   dataTimestamp: string;
   calculatedAt: string;
+  observationTime?: string;
+  retrievalTime?: string;
+  canonicalLocationId?: string;
   healthStatement: string;
   cautionaryStatement: string;
   colorCode: string;

@@ -14,7 +14,7 @@ interface MapProps {
   lon: number;
   cityName: string;
   country?: string;
-  aqi: number;
+  aqi: number | null;
   category: string;
   color: string;
   dominant: string;
@@ -56,7 +56,7 @@ export default function LeafletAirMap({
   // Derive metric details for active pollutant layer
   const layerConfig = POLLUTANT_LAYERS[activePollutantView] || POLLUTANT_LAYERS.aqi;
   let metricLabel = layerConfig.fullName;
-  let metricValue = `${aqi}`;
+  let metricValue = aqi !== null && aqi !== undefined ? `${aqi}` : '--';
   let activeColor = color;
   let activeCategory = category;
 
@@ -343,10 +343,10 @@ export default function LeafletAirMap({
     }).addTo(map);
 
     // Formulate Redesigned Comprehensive Environmental Popup
-    const tempStr = weather?.temperature !== undefined ? `${weather.temperature}°C` : '24°C';
-    const humStr = weather?.humidity !== undefined ? `${weather.humidity}%` : '55%';
-    const dewStr = weather?.dewPoint !== undefined ? `${weather.dewPoint}°C` : '15°C';
-    const windStr = weather?.windSpeed !== undefined ? `${weather.windSpeed.toFixed(1)} km/h` : '11 km/h';
+    const tempStr = weather?.temperature !== undefined ? `${weather.temperature}°C` : 'Unavailable';
+    const humStr = weather?.humidity !== undefined ? `${weather.humidity}%` : 'Unavailable';
+    const dewStr = weather?.dewPoint !== undefined ? `${weather.dewPoint}°C` : 'Unavailable';
+    const windStr = weather?.windSpeed !== undefined ? `${weather.windSpeed.toFixed(1)} km/h` : 'Unavailable';
 
     const pm25Val = subIndices?.pm2_5?.concentration !== undefined ? `${subIndices.pm2_5.concentration.toFixed(1)} µg/m³` : 'N/A';
     const pm10Val = subIndices?.pm10?.concentration !== undefined ? `${subIndices.pm10.concentration.toFixed(1)} µg/m³` : 'N/A';

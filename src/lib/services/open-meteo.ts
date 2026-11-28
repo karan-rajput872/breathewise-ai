@@ -180,7 +180,8 @@ export const DEMONSTRATION_AIR_DATA = {
 export async function fetchLiveAirQuality(
   lat: number,
   lon: number,
-  locationName: string = 'Current Location'
+  locationName: string = 'Current Location',
+  signal?: AbortSignal
 ): Promise<{ aqiResult: AQICalculationResult; weather: WeatherData; hourly: HourlyForecastItem[]; isFallback: boolean }> {
   try {
     // 1. Fetch Air Quality from Open-Meteo
@@ -188,8 +189,8 @@ export async function fetchLiveAirQuality(
     const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m&forecast_days=2&timezone=auto`;
 
     const [aqiRes, weatherRes] = await Promise.all([
-      fetch(aqiUrl, { next: { revalidate: 600 } }), // 10 min cache
-      fetch(weatherUrl, { next: { revalidate: 600 } }),
+      fetch(aqiUrl, { signal, next: { revalidate: 600 } }), // 10 min cache
+      fetch(weatherUrl, { signal, next: { revalidate: 600 } }),
     ]);
 
     if (!aqiRes.ok || !weatherRes.ok) {
@@ -222,6 +223,11 @@ export async function fetchLiveAirQuality(
         stationCoordinates: { latitude: lat, longitude: lon },
       }
     );
+
+    // Attach Canonical Tracking Telemetry
+    cpcbResult.canonicalLocationId = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+    cpcbResult.observationTime = currAqi.time || new Date().toISOString();
+    cpcbResult.retrievalTime = new Date().toISOString();
 
     const windSpeedKmH = currWeather.wind_speed_10m ?? 0;
     const isStagnant = windSpeedKmH < 6.0; // below 6 km/h traps surface pollutants
