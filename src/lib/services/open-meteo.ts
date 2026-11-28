@@ -314,7 +314,7 @@ export async function fetchLiveAirQuality(
       windDirection: windDirectionVal,
       precipitation: precipitationVal,
       weatherCode: weatherCodeVal,
-      conditionText: interpretWeatherCode(weatherCodeVal ?? 0, isStagnant ?? false),
+      conditionText: interpretWeatherCode(weatherCodeVal, isStagnant),
       isStagnantAir: isStagnant,
       ventilationIndex,
     };
@@ -327,6 +327,8 @@ export async function fetchLiveAirQuality(
     const hourlyWind = weatherJson.hourly?.wind_speed_10m || [];
     const hourlyHumidity = weatherJson.hourly?.relative_humidity_2m || [];
     const hourlyDewPoint = weatherJson.hourly?.dew_point_2m || [];
+    const hourlyPrecip = weatherJson.hourly?.precipitation || [];
+    const hourlyWeatherCodes = weatherJson.hourly?.weather_code || [];
 
     const hourlyList: HourlyForecastItem[] = [];
     const maxHours = Math.min(48, Math.max(hourlyTimes.length, hourlyTemp.length));
@@ -336,24 +338,35 @@ export async function fetchLiveAirQuality(
       const pm10Val = hourlyPm10[i] ?? null;
       const dummyRes = calculateCPCBAQI({ pm2_5: pm25Val, pm10: pm10Val });
 
-      const tVal = Math.round(hourlyTemp[i] ?? 25);
-      const hVal = Math.round(hourlyHumidity[i] ?? 50);
-      const dpVal = hourlyDewPoint[i] !== undefined && hourlyDewPoint[i] !== null
-        ? Number(hourlyDewPoint[i].toFixed(1))
-        : calculateDewPoint(tVal, hVal);
-      const ahItem = calculateAbsoluteHumidity(tVal, hVal);
+      const tVal = hourlyTemp[i] !== undefined && hourlyTemp[i] !== null ? Math.round(hourlyTemp[i]) : null;
+      const hVal = hourlyHumidity[i] !== undefined && hourlyHumidity[i] !== null ? Math.round(hourlyHumidity[i]) : null;
+      const wVal = hourlyWind[i] !== undefined && hourlyWind[i] !== null ? Number(Number(hourlyWind[i]).toFixed(1)) : null;
+
+      let dpVal: number | null = null;
+      if (hourlyDewPoint[i] !== undefined && hourlyDewPoint[i] !== null) {
+        dpVal = Number(hourlyDewPoint[i].toFixed(1));
+      } else if (tVal !== null && hVal !== null) {
+        dpVal = calculateDewPoint(tVal, hVal);
+      }
+
+      const ahItem = (tVal !== null && hVal !== null) ? calculateAbsoluteHumidity(tVal, hVal) : null;
+      const timeVal = hourlyTimes[i] || 'Unavailable';
+      const precipVal = hourlyPrecip[i] !== undefined && hourlyPrecip[i] !== null ? Number(hourlyPrecip[i]) : null;
+      const codeVal = hourlyWeatherCodes[i] !== undefined && hourlyWeatherCodes[i] !== null ? Number(hourlyWeatherCodes[i]) : null;
 
       hourlyList.push({
-        time: hourlyTimes[i] || new Date(Date.now() + i * 3600000).toISOString(),
+        time: timeVal,
         cpcbAqi: dummyRes.aqi,
         pm2_5: pm25Val,
         pm10: pm10Val,
         temperature: tVal,
-        windSpeed: Number((hourlyWind[i] ?? 5).toFixed(1)),
+        windSpeed: wVal,
         humidity: hVal,
         relativeHumidity: hVal,
         dewPoint: dpVal,
         absoluteHumidity: ahItem,
+        precipitation: precipVal,
+        weatherCode: codeVal,
         category: dummyRes.category,
       });
     }
@@ -370,12 +383,15 @@ export async function fetchLiveAirQuality(
       DEMONSTRATION_AIR_DATA.current,
       {
         dataSource: 'Demonstration Calibrated Model Grid',
-        sourceType: 'UNAVAILABLE',
+        sourceType: 'DEMONSTRATION',
         qualityStatus: 'CALIBRATED_FALLBACK',
         freshnessStatus: 'STALE',
         isDemo: true,
       }
     );
+    fallbackResult.canonicalLocationId = undefined;
+    fallbackResult.observationTime = undefined;
+    fallbackResult.retrievalTime = new Date().toISOString();
     return {
       aqiResult: fallbackResult,
       weather: DEMONSTRATION_AIR_DATA.weather,
@@ -385,10 +401,10 @@ export async function fetchLiveAirQuality(
   }
 }
 
-function interpretWeatherCode(code: number | undefined, isStagnant: boolean): string {
-  if (code === undefined) return isStagnant ? 'Calm Haze' : 'Clear Air';
-  if (code === 0) return isStagnant ? 'Clear, Low Wind Smog Trap' : 'Clear Sky';
-  if (code >= 1 && code <= 3) return isStagnant ? 'Partly Cloudy & Stagnant Haze' : 'Partly Cloudy';
+export function interpretWeatherCode(code: number | null | undefined, isStagnant: boolean | null | undefined): string {
+  if (code === null || code === undefined) return 'Condition Unavailable';
+  if (code === 0) return isStagnant === true ? 'Clear, Low Wind Smog Trap' : 'Clear Sky';
+  if (code >= 1 && code <= 3) return isStagnant === true ? 'Partly Cloudy & Stagnant Haze' : 'Partly Cloudy';
   if (code >= 45 && code <= 48) return 'Dense Smog / Atmospheric Inversion Fog';
   if (code >= 51 && code <= 67) return 'Rain / Scavenging Deposition Active';
   if (code >= 80 && code <= 99) return 'Thunderstorms & High Dispersion Wind';

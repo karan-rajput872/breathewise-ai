@@ -10,6 +10,7 @@ import {
   getResolvedBadgeViewModel,
   buildDynamicSelectedPin,
   isLocationSelected,
+  isValidCoordinate,
 } from '../../lib/environmental-data/selectors';
 import {
   RotateCw,
@@ -301,8 +302,12 @@ export default function InteractiveEarth() {
 
   // Synchronize when profile location changes externally
   useEffect(() => {
-    const lat = profile.location.latitude || 28.6139;
-    const lon = profile.location.longitude || 77.2090;
+    const lat = isValidCoordinate(profile.location.latitude, profile.location.longitude)
+      ? profile.location.latitude
+      : 28.6139;
+    const lon = isValidCoordinate(profile.location.latitude, profile.location.longitude)
+      ? profile.location.longitude
+      : 77.2090;
     navigateToCoordinates(lat, lon, 195, 'CITY');
   }, [profile.location.latitude, profile.location.longitude, navigateToCoordinates]);
 
@@ -635,7 +640,7 @@ export default function InteractiveEarth() {
         );
 
         // If user selected a custom or searched location not in presets, add dynamic 3D marker
-        if (!hasPresetMatch && currentProfile.location?.latitude && currentProfile.location?.longitude) {
+        if (!hasPresetMatch && isValidCoordinate(currentProfile.location?.latitude, currentProfile.location?.longitude)) {
           const dynamicPin = buildDynamicSelectedPin(currentProfile.location, currentAqi);
           if (dynamicPin) {
             targetCities.push(dynamicPin);

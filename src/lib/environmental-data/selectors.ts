@@ -5,9 +5,12 @@ import { getCategoryColor, getCategoryFromAQI } from '../aqi/cpcb';
 export interface LocationIdentity {
   city?: string;
   country?: string;
+  countryCode?: string;
   displayName: string;
   latitude: number;
   longitude: number;
+  id?: string | number;
+  canonicalLocationId?: string;
 }
 
 export interface GlobeBadgeViewModel {
@@ -19,47 +22,67 @@ export interface GlobeBadgeViewModel {
   longitude: number;
   aqi: number | null;
   displayAqiText: string;
+  unit: string;
   category: string;
   colorCode: string;
   isLive: boolean;
   isSelected: boolean;
   isDemo: boolean;
+  isMissingData: boolean;
   provenanceText: string;
+  sourceType?: DataSourceType;
+  observationTime?: string;
+  canonicalLocationId?: string;
   ariaLabel: string;
 }
 
 export interface HeroCardViewModel {
+  locationName: string;
+  canonicalLocationId?: string;
   aqi: number | null;
   displayAqiText: string;
+  unit: string;
   category: string;
   colorCode: string;
   dominantPollutant: string;
   provenanceText: string;
   isDemo: boolean;
+  isMissingData: boolean;
   sourceType: DataSourceType;
   observationTime?: string;
   retrievalTime?: string;
 }
 
 export interface TableViewModel {
+  locationName?: string;
   compositeAqi: number | null;
   displayAqiText: string;
+  unit: string;
   category: string;
   colorCode: string;
   dominantPollutant: string | null;
   provenanceText: string;
   isSufficientData: boolean;
   isDemo: boolean;
+  isMissingData: boolean;
+  sourceType?: DataSourceType;
+  observationTime?: string;
 }
 
 export interface MapMarkerViewModel {
+  locationName?: string;
+  canonicalLocationId?: string;
   aqi: number | null;
   displayAqiText: string;
+  unit: string;
   category: string;
   colorCode: string;
   provenanceText: string;
   isSelected: boolean;
   isDemo: boolean;
+  isMissingData: boolean;
+  sourceType?: DataSourceType;
+  observationTime?: string;
 }
 
 export interface ConsistencyCheckResult {
@@ -68,51 +91,141 @@ export interface ConsistencyCheckResult {
 }
 
 /**
+ * Validates that latitude and longitude are finite numbers within authentic terrestrial bounds.
+ * Accepts legitimate coordinates at the Equator (0) and Prime Meridian (0).
+ */
+export function isValidCoordinate(lat: unknown, lon: unknown): lat is number {
+  return (
+    typeof lat === 'number' &&
+    Number.isFinite(lat) &&
+    lat >= -90 &&
+    lat <= 90 &&
+    typeof lon === 'number' &&
+    Number.isFinite(lon) &&
+    lon >= -180 &&
+    lon <= 180
+  );
+}
+
+/**
+ * Great-circle distance between two geographic points using the Haversine formula.
+ * Earth radius R = 6371 km.
+ */
+export function calculateHaversineDistanceKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number
+): number {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
+/**
  * Robust geographic identity verification:
- * Matches primarily by coordinate proximity (threshold < 0.08 deg ≈ 8.8 km)
- * or exact case-insensitive trimmed city name when coordinates are matched.
- * Prevents false substring matches (e.g. "Delhi" vs "New Delhi" or "Mumbai" vs "Navi Mumbai").
+ * 1. Checks canonical location IDs first when available.
+ * 2. Enforces country / country-code consistency to avoid matching London, UK with London, Ontario, Canada.
+ * 3. Prevents substring bleeding between distinct known pairs (e.g., Mumbai vs Navi Mumbai, Delhi vs New Delhi).
+ * 4. Measures geodesic proximity via Haversine distance with a documented 10.0 km radius threshold.
  */
 export function isLocationSelected(
-  city: { latitude: number; longitude: number; name?: string; id?: string },
+  city: {
+    latitude: number;
+    longitude: number;
+    name?: string;
+    id?: string | number;
+    country?: string;
+    countryCode?: string;
+    canonicalLocationId?: string;
+  },
   profileLoc?: LocationIdentity | null
 ): boolean {
-  if (!profileLoc || typeof profileLoc.latitude !== 'number' || typeof profileLoc.longitude !== 'number') {
+  if (
+    !profileLoc ||
+    !isValidCoordinate(profileLoc.latitude, profileLoc.longitude) ||
+    !isValidCoordinate(city.latitude, city.longitude)
+  ) {
     return false;
   }
 
-  // 1. Precise Coordinate Proximity Check
-  const latDiff = Math.abs(profileLoc.latitude - city.latitude);
-  const lonDiff = Math.abs(profileLoc.longitude - city.longitude);
-  if (latDiff < 0.08 && lonDiff < 0.08) {
+  // 1. Direct canonical or unique ID matching
+  if (city.id && profileLoc.id && String(city.id) === String(profileLoc.id)) {
+    return true;
+  }
+  if (
+    city.canonicalLocationId &&
+    profileLoc.canonicalLocationId &&
+    city.canonicalLocationId === profileLoc.canonicalLocationId
+  ) {
     return true;
   }
 
-  // 2. Exact City Name Equality (Disallows partial substring bleeding)
-  if (city.name && profileLoc.city) {
-    const cleanCity = city.name.trim().toLowerCase();
-    const cleanProfileCity = profileLoc.city.trim().toLowerCase();
-    if (cleanCity === cleanProfileCity && latDiff < 0.35 && lonDiff < 0.35) {
-      return true;
+  // 2. Country / Country-Code Disambiguation
+  if (city.country && profileLoc.country) {
+    const c1 = city.country.trim().toLowerCase();
+    const c2 = profileLoc.country.trim().toLowerCase();
+    if (c1 !== c2 && !c1.includes(c2) && !c2.includes(c1)) {
+      return false;
+    }
+  }
+  if (city.countryCode && profileLoc.countryCode) {
+    if (city.countryCode.trim().toUpperCase() !== profileLoc.countryCode.trim().toUpperCase()) {
+      return false;
     }
   }
 
-  return false;
+  // 3. Substring & Distinct Nearby Entity Protection
+  const cityName = (city.name || '').trim().toLowerCase();
+  const profileCity = (profileLoc.city || profileLoc.displayName.split(',')[0] || '').trim().toLowerCase();
+
+  if (cityName && profileCity && cityName !== profileCity) {
+    const isDistinctKnownPair =
+      (cityName === 'mumbai' && profileCity.includes('navi')) ||
+      (cityName.includes('navi') && profileCity === 'mumbai') ||
+      (cityName === 'delhi' && profileCity.includes('new')) ||
+      (cityName.includes('new') && profileCity === 'delhi');
+
+    if (isDistinctKnownPair) {
+      return false;
+    }
+  }
+
+  // 4. Geodesic Proximity Check (Haversine distance <= 10.0 km)
+  const distanceKm = calculateHaversineDistanceKm(
+    city.latitude,
+    city.longitude,
+    profileLoc.latitude,
+    profileLoc.longitude
+  );
+
+  return distanceKm <= 10.0;
 }
 
 /**
  * Formulates ground-truth provenance text based on official data source contracts.
- * Strictly avoids misrepresenting atmospheric model estimates as CPCB monitoring stations.
+ * Strictly separates DEMONSTRATION, UNAVAILABLE, and UNKNOWN data states.
  */
 export function formatDataProvenance(
   aqiResult?: AQICalculationResult | null,
   isDemo: boolean = false
 ): string {
-  if (isDemo || aqiResult?.isDemonstrationData || aqiResult?.sourceType === 'UNAVAILABLE') {
-    return 'Demonstration Reference Model (Non-Live)';
+  if (isDemo || aqiResult?.isDemonstrationData || aqiResult?.sourceType === 'DEMONSTRATION') {
+    return 'Demonstration Reference Model (Synthetic Illustrative)';
   }
-  if (!aqiResult) {
-    return 'Telemetry Synchronizing';
+  if (!aqiResult || aqiResult.sourceType === 'UNAVAILABLE') {
+    return 'Environmental Telemetry Unavailable';
+  }
+  if (aqiResult.sourceType === 'UNKNOWN') {
+    return 'Unverified External Data Source';
   }
   if (aqiResult.sourceType === 'OFFICIAL_CAAQMS_STATION') {
     return 'CPCB CAAQMS Terrestrial Station';
@@ -123,31 +236,34 @@ export function formatDataProvenance(
   if (aqiResult.sourceType === 'VERIFIED_SENSOR') {
     return 'Verified Atmospheric Sensor Network';
   }
+  if (aqiResult.sourceType === 'HISTORICAL_OBSERVATION') {
+    return 'Historical Environmental Observation';
+  }
   return aqiResult.dataSource || 'Environmental Telemetry Feed';
 }
 
 /**
  * Production View-Model Selector for 3D Globe Badges:
- * Supports both object parameters and positional arguments.
- * Guarantees zero false fallbacks:
- * - If selected and aqiResult is null -> renders '--' (NEVER falls back to city.aqi or 85).
- * - Distinguishes live observations from reference station presets.
+ * Supports both object parameters and positional arguments for backwards compatibility.
+ * Strictly preserves null when data is missing or incomplete (zero fabricated 85 or 0).
  */
 export function getResolvedBadgeViewModel(
-  cityOrParams: GlobalCityPoint | {
-    city: GlobalCityPoint;
-    profileLoc?: LocationIdentity | null;
-    aqiResult?: AQICalculationResult | null;
-    isDemoData?: boolean;
-  },
-  profileLoc?: LocationIdentity | null,
-  aqiResult?: AQICalculationResult | null,
-  isDemoData: boolean = false
+  cityOrParams:
+    | GlobalCityPoint
+    | {
+        city: GlobalCityPoint;
+        profileLoc?: LocationIdentity | null;
+        aqiResult?: AQICalculationResult | null;
+        isDemoData?: boolean;
+      },
+  argProfileLoc?: LocationIdentity | null,
+  argAqiResult?: AQICalculationResult | null,
+  argIsDemo: boolean = false
 ): GlobeBadgeViewModel {
   let city: GlobalCityPoint;
-  let resolvedProfileLoc = profileLoc;
-  let resolvedAqiResult = aqiResult;
-  let resolvedIsDemo = isDemoData;
+  let resolvedProfileLoc = argProfileLoc;
+  let resolvedAqiResult = argAqiResult;
+  let resolvedIsDemo = argIsDemo;
 
   if ('city' in cityOrParams && cityOrParams.city && typeof cityOrParams.city === 'object') {
     city = cityOrParams.city;
@@ -175,7 +291,7 @@ export function getResolvedBadgeViewModel(
       provenanceText = formatDataProvenance(resolvedAqiResult, isDemo);
       isLive = !isDemo;
     } else {
-      // SELECTED BUT NULL/UNAVAILABLE: Strictly preserve null, never fabricate 85 or city.aqi!
+      // Selected but null/incomplete: preserve null faithfully
       aqi = null;
       category = resolvedAqiResult?.category || 'Insufficient Data';
       colorCode = '#64748B';
@@ -185,7 +301,7 @@ export function getResolvedBadgeViewModel(
       isLive = false;
     }
   } else {
-    // Non-selected preset city: clearly identified reference baseline
+    // Non-selected preset city
     aqi = typeof city.aqi === 'number' ? city.aqi : null;
     category = aqi !== null ? getCategoryFromAQI(aqi) : 'Reference';
     colorCode = aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B';
@@ -195,7 +311,6 @@ export function getResolvedBadgeViewModel(
 
   const displayAqiText = aqi !== null ? String(aqi) : '--';
 
-  // Truthful Accessibility Aria-Label: strictly reflects true provenance
   let ariaLabel = `${city.name}, ${city.country}: `;
   if (isSelected) {
     if (isDemo) {
@@ -220,45 +335,66 @@ export function getResolvedBadgeViewModel(
     longitude: city.longitude,
     aqi,
     displayAqiText,
+    unit: 'CPCB AQI Index',
     category,
     colorCode,
     isLive,
     isSelected,
     isDemo,
+    isMissingData: aqi === null,
     provenanceText,
+    sourceType: resolvedAqiResult?.sourceType,
+    observationTime: resolvedAqiResult?.observationTime,
+    canonicalLocationId: resolvedAqiResult?.canonicalLocationId,
     ariaLabel,
   };
 }
 
 /**
  * Production View-Model Selector for Dashboard Hero Cards:
- * Supports flexible signatures for weather/location/demo parameters.
+ * Supports positional calls: (aqiResult, weatherOrDisplayName, isDemo) or (aqiResult, weather, profileLoc, isDemo).
  */
 export function getResolvedHeroViewModel(
   aqiResult: AQICalculationResult | null | undefined,
-  weatherOrLocName?: WeatherData | string | null,
+  weatherOrLoc?: WeatherData | string | null | undefined,
   profileLocOrDemo?: LocationIdentity | boolean | null,
-  isDemoParam: boolean = false
+  maybeDemo?: boolean
 ): HeroCardViewModel {
-  const isDemo = typeof profileLocOrDemo === 'boolean'
-    ? profileLocOrDemo
-    : isDemoParam || Boolean(aqiResult?.isDemonstrationData);
+  let locationName = 'Selected Station';
+  let isDemo = false;
+
+  if (typeof weatherOrLoc === 'string') {
+    locationName = weatherOrLoc;
+  }
+  if (typeof profileLocOrDemo === 'boolean') {
+    isDemo = profileLocOrDemo;
+  } else if (profileLocOrDemo && typeof profileLocOrDemo === 'object' && profileLocOrDemo.displayName) {
+    locationName = profileLocOrDemo.displayName;
+  }
+  if (typeof maybeDemo === 'boolean') {
+    isDemo = maybeDemo;
+  }
 
   const aqi = aqiResult?.aqi ?? null;
   const displayAqiText = aqi !== null ? String(aqi) : '--';
   const category = aqiResult?.category ?? (isDemo ? 'Demonstration' : 'Synchronizing...');
-  const colorCode = aqiResult?.colorCode ?? (aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B');
+  const colorCode =
+    aqiResult?.colorCode ?? (aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B');
   const dominantPollutant = aqiResult?.dominantPollutant ?? 'N/A';
   const provenanceText = formatDataProvenance(aqiResult, isDemo);
 
   return {
+    locationName,
+    canonicalLocationId: aqiResult?.canonicalLocationId,
     aqi,
     displayAqiText,
+    unit: 'CPCB AQI Index',
     category,
     colorCode,
     dominantPollutant,
     provenanceText,
-    isDemo,
+    isDemo: isDemo || Boolean(aqiResult?.isDemonstrationData),
+    isMissingData: aqi === null,
     sourceType: aqiResult?.sourceType ?? 'UNAVAILABLE',
     observationTime: aqiResult?.observationTime,
     retrievalTime: aqiResult?.retrievalTime,
@@ -269,91 +405,110 @@ export function getResolvedHeroViewModel(
  * Production View-Model Selector for Pollutant Grid / Table:
  */
 export function getResolvedTableViewModel(
-  aqiResult: AQICalculationResult | null | undefined,
-  isDemo: boolean = false
+  aqiResultOrParams:
+    | AQICalculationResult
+    | null
+    | undefined
+    | { aqiResult?: AQICalculationResult | null; isDemo?: boolean },
+  argIsDemo: boolean = false
 ): TableViewModel {
+  let aqiResult: AQICalculationResult | null | undefined;
+  let isDemo = argIsDemo;
+
+  if (aqiResultOrParams && 'aqiResult' in aqiResultOrParams) {
+    aqiResult = aqiResultOrParams.aqiResult;
+    isDemo = aqiResultOrParams.isDemo ?? false;
+  } else {
+    aqiResult = aqiResultOrParams as AQICalculationResult | null | undefined;
+  }
+
   const aqi = aqiResult?.aqi ?? null;
   return {
+    locationName: aqiResult?.stationOrGridName,
     compositeAqi: aqi,
     displayAqiText: aqi !== null ? String(aqi) : '--',
+    unit: 'CPCB AQI Index',
     category: aqiResult?.category ?? 'Insufficient Data',
-    colorCode: aqiResult?.colorCode ?? (aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B'),
+    colorCode:
+      aqiResult?.colorCode ?? (aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B'),
     dominantPollutant: aqiResult?.dominantPollutant ?? null,
     provenanceText: formatDataProvenance(aqiResult, isDemo),
     isSufficientData: Boolean(aqiResult?.dataCompleteness?.hasSufficientDataForStandard),
     isDemo: isDemo || Boolean(aqiResult?.isDemonstrationData),
+    isMissingData: aqi === null,
+    sourceType: aqiResult?.sourceType,
+    observationTime: aqiResult?.observationTime,
   };
+}
+
+export interface MapMarkerSelectorParams {
+  city: GlobalCityPoint;
+  profileLoc?: LocationIdentity | null;
+  aqiResult?: AQICalculationResult | null;
+  weather?: WeatherData | null;
+  isDemo?: boolean;
 }
 
 /**
  * Production View-Model Selector for GIS Leaflet Map Markers:
- * Supports flexible signatures: object params, (city, loc, aqiResult, isDemo), or (aqiResult, loc, isDemo).
+ * Supports object args or positional signatures:
+ * (cpcbResult, profileLoc, isDemo) OR (city, profileLoc, aqiResult, isDemo).
  */
 export function getResolvedMapMarkerViewModel(
-  cityOrResultOrParams: GlobalCityPoint | AQICalculationResult | {
-    city?: GlobalCityPoint;
-    profileLoc?: LocationIdentity | null;
-    aqiResult?: AQICalculationResult | null;
-    weather?: WeatherData | null;
-    isDemo?: boolean;
-  },
-  profileLocOrWeather?: LocationIdentity | WeatherData | string | null,
-  aqiResultOrDemo?: AQICalculationResult | boolean | null,
-  isDemoParam: boolean = false
+  firstArg: GlobalCityPoint | MapMarkerSelectorParams | AQICalculationResult,
+  secondArg?: LocationIdentity | null,
+  thirdArg?: AQICalculationResult | boolean | null,
+  fourthArg?: boolean
 ): MapMarkerViewModel {
   let city: GlobalCityPoint;
-  let resolvedProfileLoc: LocationIdentity | null = null;
-  let resolvedAqiResult: AQICalculationResult | null = null;
-  let resolvedIsDemo = isDemoParam;
+  let profileLoc: LocationIdentity | null | undefined;
+  let aqiResult: AQICalculationResult | null | undefined;
+  let isDemo = false;
 
-  if (typeof cityOrResultOrParams === 'object' && cityOrResultOrParams !== null) {
-    if ('city' in cityOrResultOrParams && cityOrResultOrParams.city) {
-      // Object params format
-      city = cityOrResultOrParams.city;
-      resolvedProfileLoc = cityOrResultOrParams.profileLoc ?? null;
-      resolvedAqiResult = cityOrResultOrParams.aqiResult ?? null;
-      resolvedIsDemo = cityOrResultOrParams.isDemo ?? false;
-    } else if ('aqi' in cityOrResultOrParams && 'subIndices' in cityOrResultOrParams) {
-      // First arg is AQICalculationResult
-      resolvedAqiResult = cityOrResultOrParams as AQICalculationResult;
-      resolvedProfileLoc = (profileLocOrWeather as LocationIdentity) ?? null;
-      resolvedIsDemo = typeof aqiResultOrDemo === 'boolean'
-        ? aqiResultOrDemo
-        : (isDemoParam || Boolean(resolvedAqiResult?.isDemonstrationData));
-      city = {
-        id: 'selected-map-marker',
-        name: resolvedProfileLoc?.city || 'Selected Station',
-        country: resolvedProfileLoc?.country || '',
-        latitude: resolvedProfileLoc?.latitude ?? 0,
-        longitude: resolvedProfileLoc?.longitude ?? 0,
-        aqi: resolvedAqiResult?.aqi ?? null,
-      };
-    } else {
-      // First arg is GlobalCityPoint
-      city = cityOrResultOrParams as GlobalCityPoint;
-      resolvedProfileLoc = (profileLocOrWeather as LocationIdentity) ?? null;
-      resolvedAqiResult = (aqiResultOrDemo as AQICalculationResult) ?? null;
-      resolvedIsDemo = isDemoParam || Boolean(resolvedAqiResult?.isDemonstrationData);
-    }
+  if ('city' in firstArg) {
+    // Object parameters
+    const params = firstArg as MapMarkerSelectorParams;
+    city = params.city;
+    profileLoc = params.profileLoc;
+    aqiResult = params.aqiResult;
+    isDemo = params.isDemo ?? false;
+  } else if ('standardDisplayName' in firstArg || 'subIndices' in firstArg) {
+    // Positional: (cpcbResult, profileLoc, isDemo)
+    aqiResult = firstArg as AQICalculationResult;
+    profileLoc = secondArg;
+    isDemo = typeof thirdArg === 'boolean' ? thirdArg : false;
+    city = {
+      id: 'selected-map-marker',
+      name: profileLoc?.city || profileLoc?.displayName?.split(',')[0] || 'Selected Station',
+      country: profileLoc?.country || '',
+      latitude: profileLoc?.latitude ?? 0,
+      longitude: profileLoc?.longitude ?? 0,
+      aqi: aqiResult?.aqi ?? null,
+    };
   } else {
-    city = { id: 'default-marker', name: 'Unknown', country: '', latitude: 0, longitude: 0 };
+    // Positional: (city, profileLoc, aqiResult, isDemo)
+    city = firstArg as GlobalCityPoint;
+    profileLoc = secondArg;
+    aqiResult = typeof thirdArg === 'object' && thirdArg !== null ? (thirdArg as AQICalculationResult) : undefined;
+    isDemo = typeof fourthArg === 'boolean' ? fourthArg : false;
   }
 
-  const badgeVM = getResolvedBadgeViewModel(
-    city,
-    resolvedProfileLoc,
-    resolvedAqiResult,
-    resolvedIsDemo
-  );
+  const badgeVM = getResolvedBadgeViewModel(city, profileLoc, aqiResult, isDemo);
 
   return {
+    locationName: badgeVM.name,
+    canonicalLocationId: badgeVM.canonicalLocationId,
     aqi: badgeVM.aqi,
     displayAqiText: badgeVM.displayAqiText,
+    unit: badgeVM.unit,
     category: badgeVM.category,
     colorCode: badgeVM.colorCode,
     provenanceText: badgeVM.provenanceText,
     isSelected: badgeVM.isSelected,
     isDemo: badgeVM.isDemo,
+    isMissingData: badgeVM.isMissingData,
+    sourceType: badgeVM.sourceType,
+    observationTime: badgeVM.observationTime,
   };
 }
 
@@ -364,8 +519,11 @@ export function getResolvedMapMarkerViewModel(
 export function buildDynamicSelectedPin(
   profileLoc: LocationIdentity,
   aqiResult?: AQICalculationResult | null
-): GlobalCityPoint {
-  const aqi = aqiResult?.aqi !== undefined && aqiResult?.aqi !== null ? aqiResult.aqi : null;
+): GlobalCityPoint | null {
+  if (!isValidCoordinate(profileLoc.latitude, profileLoc.longitude)) {
+    return null;
+  }
+  const aqi = aqiResult && aqiResult.aqi !== undefined && aqiResult.aqi !== null ? aqiResult.aqi : null;
   return {
     id: 'custom-selected-pin',
     name: profileLoc.city || profileLoc.displayName.split(',')[0] || 'Selected Station',
@@ -380,7 +538,7 @@ export function buildDynamicSelectedPin(
 /**
  * Authoritative Cross-Component Data Consistency Assertion:
  * Verifies strict equality between 3D Globe, Hero Card, Pollutant Table, and GIS Map.
- * Returns detailed discrepancies if any desynchronization is detected.
+ * Checks AQI, Category, Color, Unit, Provenance, Demo State, and Missing-Data State.
  */
 export function verifyCrossComponentConsistency(
   globeVM: GlobeBadgeViewModel,
@@ -401,7 +559,15 @@ export function verifyCrossComponentConsistency(
     discrepancies.push(`AQI mismatch between Table (${tableVM.compositeAqi}) and Map (${mapVM.aqi})`);
   }
 
-  // 2. Category Level Invariance
+  // 2. Formatted String Invariance
+  if (globeVM.displayAqiText !== heroVM.displayAqiText) {
+    discrepancies.push(`Display text mismatch between Globe (${globeVM.displayAqiText}) and Hero (${heroVM.displayAqiText})`);
+  }
+  if (heroVM.displayAqiText !== tableVM.displayAqiText) {
+    discrepancies.push(`Display text mismatch between Hero (${heroVM.displayAqiText}) and Table (${tableVM.displayAqiText})`);
+  }
+
+  // 3. Category Level Invariance
   if (globeVM.category !== heroVM.category) {
     discrepancies.push(`Category mismatch between Globe ("${globeVM.category}") and Hero ("${heroVM.category}")`);
   }
@@ -412,7 +578,7 @@ export function verifyCrossComponentConsistency(
     discrepancies.push(`Category mismatch between Table ("${tableVM.category}") and Map ("${mapVM.category}")`);
   }
 
-  // 3. Hex Color Representation Invariance
+  // 4. Color Code Representation Invariance
   if (globeVM.colorCode.toLowerCase() !== heroVM.colorCode.toLowerCase()) {
     discrepancies.push(`Color code mismatch between Globe (${globeVM.colorCode}) and Hero (${heroVM.colorCode})`);
   }
@@ -423,12 +589,38 @@ export function verifyCrossComponentConsistency(
     discrepancies.push(`Color code mismatch between Table (${tableVM.colorCode}) and Map (${mapVM.colorCode})`);
   }
 
-  // 4. Demonstration / Live State Invariance
+  // 5. Unit Invariance
+  if (globeVM.unit && heroVM.unit && globeVM.unit !== heroVM.unit) {
+    discrepancies.push(`Unit mismatch between Globe (${globeVM.unit}) and Hero (${heroVM.unit})`);
+  }
+  if (heroVM.unit && tableVM.unit && heroVM.unit !== tableVM.unit) {
+    discrepancies.push(`Unit mismatch between Hero (${heroVM.unit}) and Table (${tableVM.unit})`);
+  }
+
+  // 6. Demonstration State Invariance
   if (globeVM.isDemo !== heroVM.isDemo) {
     discrepancies.push(`Demo mode divergence between Globe (${globeVM.isDemo}) and Hero (${heroVM.isDemo})`);
   }
   if (heroVM.isDemo !== mapVM.isDemo) {
     discrepancies.push(`Demo mode divergence between Hero (${heroVM.isDemo}) and Map (${mapVM.isDemo})`);
+  }
+
+  // 7. Missing-Data Status Invariance
+  if (globeVM.isMissingData !== heroVM.isMissingData) {
+    discrepancies.push(`Missing data status mismatch between Globe and Hero`);
+  }
+  if (heroVM.isMissingData !== tableVM.isMissingData) {
+    discrepancies.push(`Missing data status mismatch between Hero and Table`);
+  }
+
+  // 8. Observation Time Invariance (when both are populated)
+  if (heroVM.observationTime && tableVM.observationTime && heroVM.observationTime !== tableVM.observationTime) {
+    discrepancies.push(`Observation time mismatch between Hero (${heroVM.observationTime}) and Table (${tableVM.observationTime})`);
+  }
+
+  // 9. Source Type Invariance (when both are populated)
+  if (heroVM.sourceType && tableVM.sourceType && heroVM.sourceType !== tableVM.sourceType) {
+    discrepancies.push(`Source type mismatch between Hero (${heroVM.sourceType}) and Table (${tableVM.sourceType})`);
   }
 
   return {

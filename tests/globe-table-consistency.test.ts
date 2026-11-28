@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculateCPCBAQI } from '../src/lib/aqi/cpcb';
 import { GLOBAL_MONITORING_CITIES } from '../src/lib/data/globalCities';
-import { RawPollutantData } from '../src/types/air';
+import { RawPollutantData, WeatherData } from '../src/types/air';
 import {
   getResolvedBadgeViewModel,
   getResolvedHeroViewModel,
@@ -10,7 +10,12 @@ import {
   buildDynamicSelectedPin,
   verifyCrossComponentConsistency,
   isLocationSelected,
+  calculateHaversineDistanceKm,
+  isValidCoordinate,
+  formatDataProvenance,
 } from '../src/lib/environmental-data/selectors';
+import { AirDataCoordinator } from '../src/lib/context/AirDataContext';
+import { interpretWeatherCode } from '../src/lib/services/open-meteo';
 
 describe('BreatheWise AI — Real Production Selectors & Cross-Component Consistency Suite', () => {
   const samplePollutants: RawPollutantData = {
@@ -122,6 +127,19 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     const checkC = verifyCrossComponentConsistency(globeVM, heroVM, tableVM, corruptedMapVM);
     expect(checkC.isConsistent).toBe(false);
     expect(checkC.discrepancies.some(d => d.includes('Demo mode divergence between Hero'))).toBe(true);
+
+    // Mismatch Case D: Unit divergence
+    const corruptedUnitVM = { ...heroVM, unit: 'US EPA AQI' };
+    const checkD = verifyCrossComponentConsistency(globeVM, corruptedUnitVM, tableVM, mapVM);
+    expect(checkD.isConsistent).toBe(false);
+    expect(checkD.discrepancies.some(d => d.includes('Unit mismatch between Globe'))).toBe(true);
+
+    // Mismatch Case E: Observation time divergence
+    const corruptedTableVM = { ...tableVM, observationTime: '2026-11-28T12:00:00Z' };
+    const liveHeroWithTime = { ...heroVM, observationTime: '2026-11-28T09:00:00Z' };
+    const checkE = verifyCrossComponentConsistency(globeVM, liveHeroWithTime, corruptedTableVM, mapVM);
+    expect(checkE.isConsistent).toBe(false);
+    expect(checkE.discrepancies.some(d => d.includes('Observation time mismatch'))).toBe(true);
   });
 
   it('3. strictly preserves null without fabricating 85, 0, or 150 when particulate data is absent', () => {
@@ -163,7 +181,7 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
   it('4. strictly marks demonstration data and prevents false attribution of demo data to selected city coordinates', () => {
     const demoResult = calculateCPCBAQI(samplePollutants, {
       dataSource: 'Simulated Global Reference Model',
-      sourceType: 'UNAVAILABLE',
+      sourceType: 'DEMONSTRATION',
       qualityStatus: 'CALIBRATED_FALLBACK',
       freshnessStatus: 'OFFLINE',
       stationOrGridName: 'Simulated Global Reference Model (Offline)',
@@ -230,24 +248,198 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     expect(nullDynamicPin!.aqi).not.toBe(85);
   });
 
-  it('6. rejects stale responses and eliminates network race conditions via sequence matching', () => {
-    let requestSequence = 0;
-    let activeState: { city: string; aqi: number } | null = null;
+  it('6. correctly validates coordinates including Equator and Prime Meridian (0, 0)', () => {
+    // Valid coordinates
+    expect(isValidCoordinate(0, 0)).toBe(true);
+    expect(isValidCoordinate(28.6139, 77.2090)).toBe(true);
+    expect(isValidCoordinate(-90, 0)).toBe(true);
+    expect(isValidCoordinate(90, 180)).toBe(true);
+    expect(isValidCoordinate(0, -180)).toBe(true);
 
-    const seq1 = ++requestSequence;
-    const req1Payload = { city: 'New Delhi', aqi: 333 };
+    // Invalid coordinates
+    expect(isValidCoordinate(91, 0)).toBe(false);
+    expect(isValidCoordinate(-90.1, 0)).toBe(false);
+    expect(isValidCoordinate(0, 180.1)).toBe(false);
+    expect(isValidCoordinate(0, -181)).toBe(false);
+    expect(isValidCoordinate(NaN, 0)).toBe(false);
+    expect(isValidCoordinate(0, Infinity)).toBe(false);
+    expect(isValidCoordinate(null, undefined)).toBe(false);
+    expect(isValidCoordinate('28.6', '77.2')).toBe(false);
+  });
 
-    const seq2 = ++requestSequence;
-    const req2Payload = { city: 'Mumbai', aqi: 112 };
+  it('7. safely matches locations via Haversine distance and prevents distinct city bleeding', () => {
+    // 1. Equator / Prime Meridian match
+    const zeroCity = { latitude: 0, longitude: 0, name: 'Null Island', id: 'null-island' };
+    const zeroProfile = { displayName: 'Null Island', latitude: 0, longitude: 0, city: 'Null Island' };
+    expect(isLocationSelected(zeroCity, zeroProfile)).toBe(true);
 
-    if (seq2 === requestSequence) {
-      activeState = req2Payload;
-    }
-    expect(activeState).toEqual({ city: 'Mumbai', aqi: 112 });
+    // 2. Haversine distance math precision
+    const dKm = calculateHaversineDistanceKm(28.6139, 77.2090, 28.6140, 77.2091);
+    expect(dKm).toBeLessThan(0.05);
 
-    if (seq1 === requestSequence) {
-      activeState = req1Payload;
-    }
-    expect(activeState).toEqual({ city: 'Mumbai', aqi: 112 });
+    // 3. Proximity within threshold (same city slightly different coordinates <= 10 km)
+    const connaughtPlace = { latitude: 28.6315, longitude: 77.2167, name: 'Connaught Place' };
+    const indiaGate = { displayName: 'India Gate, New Delhi', city: 'New Delhi', latitude: 28.6129, longitude: 77.2295 };
+    const dist = calculateHaversineDistanceKm(connaughtPlace.latitude, connaughtPlace.longitude, indiaGate.latitude, indiaGate.longitude);
+    expect(dist).toBeLessThan(5.0); // ~2.4 km apart
+    expect(isLocationSelected(connaughtPlace, indiaGate)).toBe(true);
+
+    // 4. Mumbai vs Navi Mumbai (must NOT match)
+    const mumbaiCity = { latitude: 18.9220, longitude: 72.8347, name: 'Mumbai', country: 'India' };
+    const naviMumbaiProfile = { displayName: 'Navi Mumbai, Maharashtra, India', city: 'Navi Mumbai', country: 'India', latitude: 19.0330, longitude: 73.0297 };
+    expect(isLocationSelected(mumbaiCity, naviMumbaiProfile)).toBe(false);
+
+    // 5. Delhi vs New Delhi (distinct names must NOT falsely match)
+    const delhiCity = { latitude: 28.6600, longitude: 77.2100, name: 'Delhi', country: 'India' };
+    const newDelhiProfile = { displayName: 'New Delhi, Delhi, India', city: 'New Delhi', country: 'India', latitude: 28.6139, longitude: 77.2090 };
+    expect(isLocationSelected(delhiCity, newDelhiProfile)).toBe(false);
+
+    // 6. Same name in different countries (London UK vs London Ontario Canada)
+    const londonUK = { latitude: 51.5074, longitude: -0.1278, name: 'London', country: 'United Kingdom', countryCode: 'GBR' };
+    const londonCanada = { displayName: 'London, Ontario, Canada', city: 'London', country: 'Canada', countryCode: 'CAN', latitude: 42.9849, longitude: -81.2453 };
+    expect(isLocationSelected(londonUK, londonCanada)).toBe(false);
+  });
+
+  it('8. distinguishes DEMONSTRATION, UNAVAILABLE, and UNKNOWN data provenance', () => {
+    // Demonstration
+    expect(formatDataProvenance(null, true)).toBe('Demonstration Reference Model (Synthetic Illustrative)');
+    const demoResult = calculateCPCBAQI(samplePollutants, { sourceType: 'DEMONSTRATION' });
+    expect(formatDataProvenance(demoResult, false)).toBe('Demonstration Reference Model (Synthetic Illustrative)');
+
+    // Unavailable
+    const unavailResult = calculateCPCBAQI({}, { sourceType: 'UNAVAILABLE' });
+    expect(formatDataProvenance(unavailResult, false)).toBe('Environmental Telemetry Unavailable');
+    expect(formatDataProvenance(null, false)).toBe('Environmental Telemetry Unavailable');
+
+    // Unknown
+    const unknownResult = calculateCPCBAQI(samplePollutants, { sourceType: 'UNKNOWN' });
+    expect(formatDataProvenance(unknownResult, false)).toBe('Unverified External Data Source');
+
+    // Official Station
+    const stationResult = calculateCPCBAQI(samplePollutants, { sourceType: 'OFFICIAL_CAAQMS_STATION' });
+    expect(formatDataProvenance(stationResult, false)).toBe('CPCB CAAQMS Terrestrial Station');
+
+    // Atmospheric Grid
+    const modelResult = calculateCPCBAQI(samplePollutants, { sourceType: 'ATMOSPHERIC_MODEL_GRID' });
+    expect(formatDataProvenance(modelResult, false)).toBe('Open-Meteo High-Resolution Model Grid');
+  });
+
+  it('9. strictly handles missing weather telemetry without fabricating defaults', () => {
+    // Missing weather code must not be 0 ('Clear Sky')
+    expect(interpretWeatherCode(null, null)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(undefined, null)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(0, false)).toBe('Clear Sky');
+    expect(interpretWeatherCode(0, true)).toBe('Clear, Low Wind Smog Trap');
+    expect(interpretWeatherCode(1, false)).toBe('Partly Cloudy');
+    expect(interpretWeatherCode(45, false)).toBe('Dense Smog / Atmospheric Inversion Fog');
+    expect(interpretWeatherCode(61, false)).toBe('Rain / Scavenging Deposition Active');
+  });
+
+  it('10. tests the actual AirDataCoordinator: live fetch, error fallback, race elimination, and recovery', async () => {
+    const coordinator = new AirDataCoordinator();
+
+    // Case A: Successful live fetch
+    const mockLiveAqi = calculateCPCBAQI(samplePollutants, {
+      dataSource: 'CPCB CAAQMS Station',
+      sourceType: 'OFFICIAL_CAAQMS_STATION',
+    });
+    mockLiveAqi.canonicalLocationId = '28.6139,77.2090';
+
+    const mockWeather: WeatherData = {
+      temperature: 24,
+      apparentTemperature: 25,
+      humidity: 55,
+      dewPoint: 14.5,
+      absoluteHumidity: 12.0,
+      vaporPressure: 16.5,
+      saturationVaporPressure: 29.8,
+      wetBulbTemperature: 18.2,
+      condensationRisk: 'Low',
+      surfaceThermalMargin: 9.5,
+      windSpeed: 8.5,
+      windDirection: 180,
+      precipitation: 0,
+      weatherCode: 1,
+      conditionText: 'Partly Cloudy',
+      isStagnantAir: false,
+      ventilationIndex: 'Moderate',
+    };
+
+    const liveRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => {
+      return {
+        aqiResult: mockLiveAqi,
+        weather: mockWeather,
+        hourly: [],
+        isFallback: false,
+      };
+    });
+
+    expect(liveRes.isStale).toBe(false);
+    expect(liveRes.state).not.toBeNull();
+    expect(liveRes.state!.isDemonstrationData).toBe(false);
+    expect(liveRes.state!.aqiResult.canonicalLocationId).toBe('28.6139,77.2090');
+    expect(liveRes.state!.error).toBeNull();
+
+    // Case B: Network failure gracefully triggers calibrated demonstration fallback
+    const failRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => {
+      throw new Error('503 Service Unavailable');
+    });
+
+    expect(failRes.isStale).toBe(false);
+    expect(failRes.state).not.toBeNull();
+    expect(failRes.state!.isDemonstrationData).toBe(true);
+    expect(failRes.state!.aqiResult.sourceType).toBe('DEMONSTRATION');
+    expect(failRes.state!.aqiResult.canonicalLocationId).toBeUndefined(); // Demo data must NEVER be attributed to user coords
+    expect(failRes.state!.error).toContain('synthetic demonstration');
+
+    // Case C: Sequence matching & stale request elimination (Rapid Delhi -> Mumbai switch)
+    type FetchResponse = {
+      aqiResult: typeof mockLiveAqi;
+      weather: WeatherData;
+      hourly: [];
+      isFallback: boolean;
+    };
+    let resolveFirstReq: (val: FetchResponse) => void;
+    const firstPromise = new Promise<FetchResponse>(resolve => {
+      resolveFirstReq = resolve;
+    });
+
+    // Start first request (Delhi) - takes long time
+    const req1Promise = coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi', () => firstPromise);
+
+    // Start second request immediately (Mumbai) - finishes quickly
+    const req2Promise = coordinator.fetchForLocation(18.9220, 72.8347, 'Mumbai', async () => ({
+      aqiResult: { ...mockLiveAqi, aqi: 105, canonicalLocationId: '18.9220,72.8347' },
+      weather: mockWeather,
+      hourly: [],
+      isFallback: false,
+    }));
+
+    const res2 = await req2Promise;
+    expect(res2.isStale).toBe(false);
+    expect(res2.state!.aqiResult.aqi).toBe(105);
+
+    // Now resolve first request late
+    resolveFirstReq!({
+      aqiResult: { ...mockLiveAqi, aqi: 350 },
+      weather: mockWeather,
+      hourly: [],
+      isFallback: false,
+    });
+    const res1 = await req1Promise;
+
+    // First request was superseded, must be marked stale with state: null!
+    expect(res1.isStale).toBe(true);
+    expect(res1.state).toBeNull();
+
+    // Case D: Recovery from demo back to live
+    const recoverRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => ({
+      aqiResult: mockLiveAqi,
+      weather: mockWeather,
+      hourly: [],
+      isFallback: false,
+    }));
+    expect(recoverRes.state!.isDemonstrationData).toBe(false);
+    expect(recoverRes.state!.error).toBeNull();
   });
 });

@@ -15,7 +15,9 @@ export type DataSourceType =
   | 'VERIFIED_SENSOR'
   | 'ATMOSPHERIC_MODEL_GRID'
   | 'HISTORICAL_OBSERVATION'
-  | 'UNAVAILABLE';
+  | 'DEMONSTRATION'
+  | 'UNAVAILABLE'
+  | 'UNKNOWN';
 
 export type DataQualityStatus =
   | 'VERIFIED'
@@ -128,11 +130,13 @@ export interface HourlyForecastItem {
   cpcbAqi: number | null;
   pm2_5: number | null;
   pm10: number | null;
-  temperature: number;
-  windSpeed: number;
-  humidity: number;
-  relativeHumidity?: number;
-  dewPoint?: number;
-  absoluteHumidity?: number;
+  temperature: number | null;
+  windSpeed: number | null;
+  humidity: number | null;
+  relativeHumidity?: number | null;
+  dewPoint?: number | null;
+  absoluteHumidity?: number | null;
+  precipitation?: number | null;
+  weatherCode?: number | null;
   category: AQICategory;
 }

@@ -69,13 +69,20 @@ export function AtmosphericMoistureDashboard() {
   // Filter hourly data for 24h or 48h
   const maxItems = forecastHorizon === '24h' ? 24 : 48;
   const chartData = hourly.slice(0, maxItems).map((item) => {
-    const timeLabel = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    let timeLabel = item.time;
+    try {
+      if (item.time && item.time !== 'Unavailable') {
+        timeLabel = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+      }
+    } catch {
+      timeLabel = 'N/A';
+    }
     return {
       time: timeLabel,
       humidity: item.humidity,
-      dewPoint: item.dewPoint ?? 15,
+      dewPoint: item.dewPoint,
       temperature: item.temperature,
-      absoluteHumidity: item.absoluteHumidity ?? 11.0,
+      absoluteHumidity: item.absoluteHumidity,
     };
   });
 

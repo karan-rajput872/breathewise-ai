@@ -5,6 +5,104 @@ import { AQICalculationResult, WeatherData, HourlyForecastItem } from '../../typ
 import { useProfile } from './ProfileContext';
 import { fetchLiveAirQuality, DEMONSTRATION_AIR_DATA, generateDemonstrationHourly } from '../services/open-meteo';
 import { calculateCPCBAQI } from '../aqi/cpcb';
+import { isValidCoordinate } from '../environmental-data/selectors';
+
+/**
+ * Headless Air Data Coordinator:
+ * Manages asynchronous request lifecycles, abort signals, sequence ordering,
+ * and reliable fallback activation. Reusable across UI context and integration tests.
+ */
+export class AirDataCoordinator {
+  private abortController: AbortController | null = null;
+  private currentSequence: number = 0;
+
+  public async fetchForLocation(
+    lat: number,
+    lon: number,
+    name: string,
+    fetcher: (lat: number, lon: number, name: string, signal?: AbortSignal) => Promise<{
+      aqiResult: AQICalculationResult;
+      weather: WeatherData;
+      hourly: HourlyForecastItem[];
+      isFallback: boolean;
+    }> = fetchLiveAirQuality
+  ): Promise<{
+    state: {
+      aqiResult: AQICalculationResult;
+      weather: WeatherData;
+      hourly: HourlyForecastItem[];
+      isDemonstrationData: boolean;
+      error: string | null;
+    } | null;
+    isStale: boolean;
+  }> {
+    if (this.abortController) {
+      this.abortController.abort();
+    }
+    const abortCtrl = new AbortController();
+    this.abortController = abortCtrl;
+    const seq = ++this.currentSequence;
+
+    try {
+      const res = await fetcher(lat, lon, name, abortCtrl.signal);
+      if (seq !== this.currentSequence) {
+        return { state: null, isStale: true };
+      }
+      return {
+        state: {
+          aqiResult: res.aqiResult,
+          weather: res.weather,
+          hourly: res.hourly,
+          isDemonstrationData: res.isFallback,
+          error: null,
+        },
+        isStale: false,
+      };
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === 'AbortError') {
+        return { state: null, isStale: true };
+      }
+      if (seq !== this.currentSequence) {
+        return { state: null, isStale: true };
+      }
+      const fallbackResult = calculateCPCBAQI(
+        DEMONSTRATION_AIR_DATA.current,
+        {
+          dataSource: 'Synthetic Planetary Demonstration Model (Non-Live)',
+          sourceType: 'DEMONSTRATION',
+          qualityStatus: 'CALIBRATED_FALLBACK',
+          freshnessStatus: 'OFFLINE',
+          isDemo: true,
+        }
+      );
+      fallbackResult.canonicalLocationId = undefined;
+      fallbackResult.stationOrGridName = 'Simulated Global Reference Model (Offline)';
+      fallbackResult.retrievalTime = new Date().toISOString();
+      fallbackResult.observationTime = undefined;
+
+      return {
+        state: {
+          aqiResult: fallbackResult,
+          weather: DEMONSTRATION_AIR_DATA.weather,
+          hourly: generateDemonstrationHourly(),
+          isDemonstrationData: true,
+          error: 'Live sensors temporarily unreachable. Displaying synthetic demonstration environmental model.',
+        },
+        isStale: false,
+      };
+    }
+  }
+
+  public abortCurrent(): void {
+    if (this.abortController) {
+      this.abortController.abort();
+    }
+  }
+
+  public getSequence(): number {
+    return this.currentSequence;
+  }
+}
 
 export interface LocationSearchResult {
   id: number;
@@ -78,7 +176,7 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
         DEMONSTRATION_AIR_DATA.current,
         {
           dataSource: 'Synthetic Planetary Demonstration Model (Non-Live)',
-          sourceType: 'UNAVAILABLE',
+          sourceType: 'DEMONSTRATION',
           qualityStatus: 'CALIBRATED_FALLBACK',
           freshnessStatus: 'OFFLINE',
           isDemo: true,
@@ -110,7 +208,7 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
-    if (profile.location?.latitude && profile.location?.longitude) {
+    if (isValidCoordinate(profile.location?.latitude, profile.location?.longitude)) {
       queueMicrotask(() => {
         void loadDataForLocation(profile.location.latitude, profile.location.longitude, profile.location.displayName);
       });
@@ -118,7 +216,7 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
   }, [profile.location.latitude, profile.location.longitude, profile.location.displayName, loadDataForLocation]);
 
   const refreshData = useCallback(async () => {
-    if (profile.location?.latitude && profile.location?.longitude) {
+    if (isValidCoordinate(profile.location?.latitude, profile.location?.longitude)) {
       await loadDataForLocation(profile.location.latitude, profile.location.longitude, profile.location.displayName);
     }
   }, [profile.location.latitude, profile.location.longitude, profile.location.displayName, loadDataForLocation]);
