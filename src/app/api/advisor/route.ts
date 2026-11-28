@@ -26,6 +26,7 @@ export interface AdvisorContextPayload {
 }
 
 // ─── SECURITY & RATE LIMITING CONFIGURATION ───
+export const MAX_PAYLOAD_SIZE = 65536; // 64 KB maximum request body size
 const MAX_QUESTION_LENGTH = 1000;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1-minute window
 const MAX_REQUESTS_PER_WINDOW = 40;
@@ -120,10 +121,82 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // 2. Safe JSON Body Parsing
+    // 2. Upfront Content-Length Size Validation (Fast Rejection)
+    const contentLengthHeader = req.headers.get('content-length');
+    if (contentLengthHeader) {
+      const declaredLength = parseInt(contentLengthHeader, 10);
+      if (!isNaN(declaredLength) && declaredLength > MAX_PAYLOAD_SIZE) {
+        return NextResponse.json(
+          { error: `Payload Too Large. Maximum allowed size is ${MAX_PAYLOAD_SIZE} bytes.` },
+          { status: 413, headers: SECURITY_HEADERS }
+        );
+      }
+    }
+
+    // 3. Safe Bounded Body Reading (Protects against chunked / inaccurate Content-Length)
+    let rawText = '';
+    if (req.body && typeof req.body.getReader === 'function') {
+      const reader = req.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let bytesRead = 0;
+      let isOversized = false;
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value) {
+            bytesRead += value.byteLength;
+            if (bytesRead > MAX_PAYLOAD_SIZE) {
+              isOversized = true;
+              await reader.cancel();
+              break;
+            }
+            rawText += decoder.decode(value, { stream: true });
+          }
+        }
+        if (!isOversized) {
+          rawText += decoder.decode();
+        }
+      } catch {
+        try {
+          await reader.cancel();
+        } catch {
+          // ignore cancel error
+        }
+        return NextResponse.json(
+          { error: 'Error reading request body stream.' },
+          { status: 400, headers: SECURITY_HEADERS }
+        );
+      } finally {
+        try {
+          reader.releaseLock();
+        } catch {
+          // ignore lock release on already cancelled reader
+        }
+      }
+
+      if (isOversized) {
+        return NextResponse.json(
+          { error: `Payload Too Large. Maximum allowed size is ${MAX_PAYLOAD_SIZE} bytes.` },
+          { status: 413, headers: SECURITY_HEADERS }
+        );
+      }
+    } else {
+      // Fallback for mocked Request environments without ReadableStream reader
+      const text = await req.text();
+      if (Buffer.byteLength(text, 'utf-8') > MAX_PAYLOAD_SIZE) {
+        return NextResponse.json(
+          { error: `Payload Too Large. Maximum allowed size is ${MAX_PAYLOAD_SIZE} bytes.` },
+          { status: 413, headers: SECURITY_HEADERS }
+        );
+      }
+      rawText = text;
+    }
+
+    // 4. Safe JSON Parsing
     let body: unknown;
     try {
-      body = await req.json();
+      body = JSON.parse(rawText);
     } catch {
       return NextResponse.json(
         { error: 'Malformed JSON payload.' },

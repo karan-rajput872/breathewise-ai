@@ -18,9 +18,9 @@ export default function FamilyPage() {
   const { aqiResult } = useAirData();
   const { profile, updateProfile } = useProfile();
 
-  const aqi = aqiResult?.aqi || 140;
-  const isSevere = aqi > 250;
-  const isPoor = aqi > 150;
+  const aqi = aqiResult?.aqi ?? null;
+  const isSevere = aqi !== null && aqi > 250;
+  const isPoor = aqi !== null && aqi > 150;
 
   return (
     <div className="space-y-8">
@@ -54,6 +54,13 @@ export default function FamilyPage() {
             <strong>Authoritative Health Notice:</strong> BreatheWise AI provides environmental exposure reduction heuristics based on WHO and CPCB public health advisories. We do not diagnose diseases, prescribe inhalers or medication, or replace a licensed pulmonologist or physician.
           </div>
         </div>
+
+        {aqi === null && (
+          <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-700/60 text-slate-300 text-xs flex items-center gap-2 font-mono">
+            <span className="w-2 h-2 rounded-full bg-cyan-400 animate-ping inline-block" />
+            <span>Ambient AQI Telemetry: Synchronizing or Unavailable. Applying baseline preventive household exposure protocols.</span>
+          </div>
+        )}
       </div>
 
       {/* Demographic Cards Grid with Direct Interactive Controls */}

@@ -14,6 +14,15 @@ import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 import { formatTime } from '../../lib/utils/cn';
 
+function getContrastTextColor(category?: string | null): string {
+  if (!category) return '#020617';
+  const c = category.toLowerCase();
+  if (c.includes('severe') || c.includes('hazard') || c.includes('very poor')) {
+    return '#FFFFFF';
+  }
+  return '#020617';
+}
+
 export function AirOverview() {
   const { aqiResult, weather, isLoading, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
@@ -76,8 +85,8 @@ export function AirOverview() {
             </div>
             <div className="space-y-1">
               <span
-                className="inline-block px-3 py-1 rounded-lg text-sm font-bold uppercase tracking-wider text-slate-950 shadow-md"
-                style={{ backgroundColor: color }}
+                className="inline-block px-3 py-1 rounded-lg text-sm font-bold uppercase tracking-wider shadow-md"
+                style={{ backgroundColor: color, color: getContrastTextColor(category) }}
               >
                 {category}
               </span>

@@ -14,6 +14,16 @@ const POLLUTANT_DESCRIPTIONS: Record<string, string> = {
   co: 'Colorless, odorless gas binding to hemoglobin to reduce systemic oxygen delivery.',
 };
 
+function getContrastTextColor(category?: string | null): string {
+  if (!category) return '#020617';
+  const c = category.toLowerCase();
+  // Ensure WCAG 2.1 AA 4.5:1 contrast against dark background colors
+  if (c.includes('severe') || c.includes('hazard') || c.includes('very poor')) {
+    return '#FFFFFF';
+  }
+  return '#020617';
+}
+
 export function PollutantGrid() {
   const { aqiResult, isLoading } = useAirData();
 
@@ -56,11 +66,10 @@ export function PollutantGrid() {
           return (
             <div
               key={key}
-              className={`mission-panel p-4 rounded-2xl transition-all ${
-                item.dominant
+              className={`mission-panel p-4 rounded-2xl transition-all ${item.dominant
                   ? 'border-amber-400/60 ring-1 ring-amber-400/20 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
                   : 'hover:border-cyan-500/40'
-              }`}
+                }`}
             >
               <div className="flex items-start justify-between">
                 <div>
@@ -76,8 +85,8 @@ export function PollutantGrid() {
                 </div>
                 <div className="text-right">
                   <span
-                    className="inline-block px-2 py-0.5 rounded text-[10px] font-bold text-slate-950"
-                    style={{ backgroundColor: color }}
+                    className="inline-block px-2 py-0.5 rounded text-[10px] font-bold shadow-sm"
+                    style={{ backgroundColor: color, color: getContrastTextColor(item.category) }}
                   >
                     Sub-Index {item.subIndex ?? 'N/A'}
                   </span>

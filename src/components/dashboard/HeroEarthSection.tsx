@@ -1,9 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import {
+  calculateBoundaryLayerStagnationIndex,
+  resolveCityTimezone,
+} from '../../lib/calculators/stagnation';
 import {
   Wind,
   ChevronRight,
@@ -28,11 +32,41 @@ export function HeroEarthSection() {
   const { aqiResult, weather } = useAirData();
   const { profile } = useProfile();
 
+  // Resolve Selected City IANA Timezone (e.g. 'Asia/Kolkata', 'America/New_York', 'Asia/Tokyo')
+  const cityTimezone = useMemo(() => {
+    return resolveCityTimezone(
+      profile.location.city,
+      profile.location.country,
+      (weather as unknown as { timezone?: string })?.timezone
+    );
+  }, [profile.location.city, profile.location.country, weather]);
+
   const [formattedDateTime, setFormattedDateTime] = useState('27/11/2026 15:30');
+  const [currentDate, setCurrentDate] = useState<Date | undefined>(undefined);
 
   useEffect(() => {
     const updateTime = () => {
       const now = new Date();
+      setCurrentDate(now);
+      if (cityTimezone) {
+        try {
+          const formatter = new Intl.DateTimeFormat('en-GB', {
+            timeZone: cityTimezone,
+            day: '2-digit',
+            month: '2-digit',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: false,
+          });
+          const timeString = formatter.format(now);
+          const tzShort = cityTimezone.split('/')[1]?.replace(/_/g, ' ') || cityTimezone;
+          setFormattedDateTime(`${timeString} (${tzShort})`);
+          return;
+        } catch {
+          // Fallback to basic ISO/UTC formatting
+        }
+      }
       const day = String(now.getDate()).padStart(2, '0');
       const month = String(now.getMonth() + 1).padStart(2, '0');
       const year = now.getFullYear();
@@ -43,7 +77,7 @@ export function HeroEarthSection() {
     updateTime();
     const interval = setInterval(updateTime, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [cityTimezone]);
 
   // Country Flag & ISO Code derivation
   const getCountryFlagAndCode = (country: string = '') => {
@@ -65,13 +99,20 @@ export function HeroEarthSection() {
 
   const { flag, code } = getCountryFlagAndCode(profile.location.country);
 
-  const aqi = aqiResult?.aqi ?? 78;
-  const category = aqiResult?.category ?? 'Satisfactory';
-  const dominant = aqiResult?.dominantPollutant ?? 'PM2.5';
-  const windSpeed = weather?.windSpeed ? `${weather.windSpeed.toFixed(1)} km/h` : '13.2 km/h';
+  const aqi = aqiResult?.aqi ?? null;
+  const category = aqiResult?.category ?? 'Synchronizing...';
+  const dominant = aqiResult?.dominantPollutant ?? 'N/A';
+  const windSpeed = weather?.windSpeed !== undefined && weather?.windSpeed !== null
+    ? `${weather.windSpeed.toFixed(1)} km/h`
+    : 'Unavailable';
 
-  // Dynamic Pollution Risk percentage
-  const riskPercentage = Math.min(98, Math.max(15, Math.round((aqi / 300) * 85)));
+  const stagnationResult = calculateBoundaryLayerStagnationIndex({
+    windSpeedKmH: weather?.windSpeed ?? null,
+    temperatureC: weather?.temperature ?? null,
+    dewPointC: weather?.dewPoint ?? null,
+    timeZone: cityTimezone,
+    referenceDate: currentDate,
+  });
 
   const lat = profile.location.latitude || 28.6139;
   const lon = profile.location.longitude || 77.2090;
@@ -116,12 +157,20 @@ export function HeroEarthSection() {
 
             <div className="flex items-baseline gap-4">
               <div className="text-6xl sm:text-7xl font-black text-white tracking-tighter leading-none font-mono">
-                {aqi !== null ? aqi : 'N/A'}
+                {aqi !== null ? aqi : '--'}
               </div>
               <div className="text-xs text-slate-400 space-y-0.5">
-                <span className="block font-bold text-slate-200">Standard: CPCB 2014</span>
+                <span className="block font-bold text-slate-200">
+                  {aqiResult?.sourceType === 'OFFICIAL_CAAQMS_STATION'
+                    ? 'Station-Measured CPCB AQI'
+                    : 'Model-Estimated CPCB-Method AQI'}
+                </span>
                 <span className="block text-[11px] text-slate-400 font-mono">
-                  {aqiResult?.dataCompleteness.hasSufficientDataForStandard ? 'Verified Multi-Pollutant' : 'Indicative Sub-Index'}
+                  {aqiResult?.dataCompleteness.hasSufficientDataForStandard
+                    ? (aqiResult?.sourceType === 'OFFICIAL_CAAQMS_STATION'
+                        ? 'Verified Multi-Pollutant (Station)'
+                        : 'Multi-Pollutant Protocol Met (Model Grid)')
+                    : 'Indicative Sub-Index Only (Incomplete Parameters)'}
                 </span>
               </div>
             </div>
@@ -135,14 +184,15 @@ export function HeroEarthSection() {
             </div>
           </div>
 
-          {/* Section 2: Physiological Risk & Vulnerability */}
-          <div className="mission-panel relative p-6 rounded-2xl shadow-xl space-y-3 group hover:border-amber-400/60 transition-colors">
+          {/* Section 2: Boundary-Layer Stagnation Index */}
+          <div className="mission-panel relative p-6 rounded-2xl shadow-xl space-y-3.5 group hover:border-amber-400/60 transition-colors">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider text-[11px]">
-                Atmospheric Inversion Risk
+                Boundary-Layer Stagnation Index
               </span>
               <Link
                 href="/family"
+                aria-label="View family vulnerability defense details on Family Shield page"
                 className="px-3.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md shadow-amber-400/20 transition-all flex items-center gap-1"
               >
                 <span>Protection Details</span>
@@ -152,18 +202,59 @@ export function HeroEarthSection() {
 
             <div className="flex items-baseline gap-3">
               <div className="text-4xl font-black text-white tracking-tight leading-none">
-                {riskPercentage}%
+                {stagnationResult.score !== null ? `${stagnationResult.score} / 100` : '--'}
               </div>
               <span className="text-xs text-amber-300 font-medium">
-                {riskPercentage > 60 ? 'High Inversion Risk' : 'Moderate Dispersion'}
+                {stagnationResult.category}
               </span>
             </div>
 
+            {/* Component Contributions Breakdown */}
+            {stagnationResult.components && (
+              <div className="grid grid-cols-3 gap-2 py-1 text-[11px] font-mono">
+                <div className="p-2 rounded bg-slate-900/80 border border-slate-800">
+                  <span className="text-slate-400 block text-[10px]">Wind Penalty</span>
+                  <span className="font-bold text-slate-200">{stagnationResult.components.windPenalty} / 50</span>
+                </div>
+                <div className="p-2 rounded bg-slate-900/80 border border-slate-800">
+                  <span className="text-slate-400 block text-[10px]">Moisture Penalty</span>
+                  <span className="font-bold text-slate-200">{stagnationResult.components.saturationPenalty} / 30</span>
+                </div>
+                <div className="p-2 rounded bg-slate-900/80 border border-slate-800">
+                  <span className="text-slate-400 block text-[10px]">Diurnal Factor</span>
+                  <span className="font-bold text-slate-200">
+                    {stagnationResult.components.diurnalPenalty} / 20
+                  </span>
+                  <span className="text-[9px] text-slate-400 block">
+                    {stagnationResult.resolvedHour !== null
+                      ? `${String(stagnationResult.resolvedHour).padStart(2, '0')}:00 local`
+                      : 'neutral'}
+                  </span>
+                </div>
+              </div>
+            )}
+
             <p className="text-xs text-slate-300 leading-relaxed">
-              {riskPercentage > 60
-                ? 'Surface boundary-layer stagnation traps vehicular aerosols near ground breathing height.'
-                : 'Convective thermal mixing supports horizontal pollutant dilution across urban sectors.'}
+              {stagnationResult.scientificExplanation}
             </p>
+
+            {/* Scientific Transparency & Limitations Box */}
+            <div
+              className="text-[11px] text-slate-400 bg-slate-950/70 p-3.5 rounded-xl border border-slate-800/80 space-y-1.5"
+              role="note"
+              aria-label="Boundary-Layer Stagnation Index Scientific Methodology and Limitations"
+            >
+              <div className="font-semibold text-amber-300/90 flex items-center justify-between text-[11px]">
+                <span>Scientific Methodology & Transparency Note</span>
+                <span className="font-mono text-[10px] text-slate-400">0–100 Scale</span>
+              </div>
+              <p className="leading-relaxed">
+                Indicative heuristic index (0–100) combining surface wind, dew-point depression and diurnal mixing. It is not an empirical atmospheric inversion probability or a validated dispersion model.
+              </p>
+              <p className="leading-relaxed text-slate-400/90 text-[10.5px]">
+                Low dew-point depression indicates near-surface moisture saturation. It does not independently establish the presence of an atmospheric inversion layer aloft. Weights and thresholds are heuristic parameters derived from boundary-layer meteorology principles and have not been empirically calibrated against radiosonde or upper-air sounding observations.
+              </p>
+            </div>
           </div>
 
           {/* Section 3: Telemetry Provenance Strip */}
@@ -174,7 +265,7 @@ export function HeroEarthSection() {
             </div>
             <div className="flex items-center gap-2 text-[10px]">
               <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-300 font-mono border border-cyan-500/20">
-                Source: {aqiResult?.sourceType === 'OFFICIAL_CAAQMS_STATION' ? 'CAAQMS Station' : 'Atmospheric Model Grid'}
+                Source: {aqiResult?.sourceType === 'OFFICIAL_CAAQMS_STATION' ? 'CAAQMS Station' : 'Open-Meteo Atmospheric Model Grid'}
               </span>
               <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold font-mono">
                 {aqiResult?.qualityStatus || 'ESTIMATED'}
