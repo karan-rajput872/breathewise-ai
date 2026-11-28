@@ -268,6 +268,7 @@ export function AtmosphericMoistureDashboard() {
                   type="range"
                   min="10"
                   max="80"
+                  aria-label="Room floor area in square meters"
                   value={roomAreaM2}
                   onChange={(e) => setRoomAreaM2(Number(e.target.value))}
                   className="w-full accent-cyan-400 cursor-pointer"
@@ -281,6 +282,7 @@ export function AtmosphericMoistureDashboard() {
                   type="range"
                   min="1"
                   max="6"
+                  aria-label="Room occupants count"
                   value={occupants}
                   onChange={(e) => setOccupants(Number(e.target.value))}
                   className="w-full accent-cyan-400 cursor-pointer"
@@ -291,6 +293,7 @@ export function AtmosphericMoistureDashboard() {
               <div className="space-y-1">
                 <label className="text-[10px] text-slate-400 block font-semibold">Ventilation State</label>
                 <select
+                  aria-label="Indoor ventilation state"
                   value={ventilationMode}
                   onChange={(e) => setVentilationMode(e.target.value as 'sealed' | 'cross' | 'exhaust')}
                   className="w-full px-2 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-cyan-500"
@@ -341,6 +344,7 @@ export function AtmosphericMoistureDashboard() {
           <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-semibold self-start sm:self-auto">
             <button
               onClick={() => setForecastHorizon('24h')}
+              aria-pressed={forecastHorizon === '24h'}
               className={`px-3 py-1 rounded-lg transition-all ${forecastHorizon === '24h'
                 ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
                 : 'text-slate-400 hover:text-white'
@@ -350,6 +354,7 @@ export function AtmosphericMoistureDashboard() {
             </button>
             <button
               onClick={() => setForecastHorizon('48h')}
+              aria-pressed={forecastHorizon === '48h'}
               className={`px-3 py-1 rounded-lg transition-all ${forecastHorizon === '48h'
                 ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/20'
                 : 'text-slate-400 hover:text-white'

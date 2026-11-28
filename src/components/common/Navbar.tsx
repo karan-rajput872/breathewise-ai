@@ -114,6 +114,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-medium transition-all ${isActive
                     ? 'bg-cyan-500 text-slate-950 font-bold shadow-md shadow-cyan-500/25'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
@@ -134,6 +135,7 @@ export function Navbar() {
               <input
                 type="text"
                 placeholder="Search global city..."
+                aria-label="Search global monitoring locations"
                 value={searchQuery}
                 onChange={handleSearchChange}
                 onFocus={() => searchQuery.length >= 2 && setShowDropdown(true)}
@@ -145,10 +147,12 @@ export function Navbar() {
 
               {/* Dropdown Results */}
               {showDropdown && searchResults.length > 0 && (
-                <div className="absolute top-full mt-2 w-64 right-0 bg-[#09132e] border border-cyan-500/30 rounded-2xl shadow-2xl py-1.5 z-50 backdrop-blur-xl">
+                <div role="listbox" aria-label="Search suggestions" className="absolute top-full mt-2 w-64 right-0 bg-[#09132e] border border-cyan-500/30 rounded-2xl shadow-2xl py-1.5 z-50 backdrop-blur-xl">
                   {searchResults.map((r, idx) => (
                     <button
                       key={`${r.id || idx}`}
+                      role="option"
+                      aria-selected={false}
                       onClick={() => handleSelectResult(r)}
                       className="w-full text-left px-3.5 py-2 text-xs text-slate-200 hover:bg-cyan-500/20 flex items-center justify-between border-b border-slate-800/80 last:border-0 transition-colors"
                     >
@@ -167,6 +171,7 @@ export function Navbar() {
               <button
                 onClick={() => refreshData()}
                 disabled={isLoading}
+                aria-label="Refresh atmospheric telemetry"
                 title="Refresh atmospheric telemetry"
                 className="p-1 rounded-full hover:bg-slate-800 text-slate-400 hover:text-white transition-colors"
               >
@@ -214,6 +219,7 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-full font-medium transition-all ${isActive
                     ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/40'
                     : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
@@ -236,6 +242,7 @@ export function Navbar() {
             <input
               type="text"
               placeholder="Search global city..."
+              aria-label="Search global monitoring locations"
               value={searchQuery}
               onChange={handleSearchChange}
               className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-slate-900 border border-slate-700 text-slate-100"
@@ -250,6 +257,7 @@ export function Navbar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${isActive
                     ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/40'

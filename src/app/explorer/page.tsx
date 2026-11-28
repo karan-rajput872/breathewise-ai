@@ -145,6 +145,7 @@ export default function ExplorerPage() {
               <div className="flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px]">
                 <button
                   onClick={() => setActiveProviderId('esri_terrain')}
+                  aria-pressed={activeProviderId === 'esri_terrain'}
                   className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_terrain'
                     ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 shadow-sm'
                     : 'text-slate-400 hover:text-white'
@@ -155,6 +156,7 @@ export default function ExplorerPage() {
                 </button>
                 <button
                   onClick={() => setActiveProviderId('esri_satellite')}
+                  aria-pressed={activeProviderId === 'esri_satellite'}
                   className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_satellite'
                     ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/30 shadow-sm'
                     : 'text-slate-400 hover:text-white'
@@ -165,6 +167,7 @@ export default function ExplorerPage() {
                 </button>
                 <button
                   onClick={() => setActiveProviderId('esri_street')}
+                  aria-pressed={activeProviderId === 'esri_street'}
                   className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_street'
                     ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shadow-sm'
                     : 'text-slate-400 hover:text-white'
@@ -175,6 +178,7 @@ export default function ExplorerPage() {
                 </button>
                 <button
                   onClick={() => setActiveProviderId('esri_dark')}
+                  aria-pressed={activeProviderId === 'esri_dark'}
                   className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_dark'
                     ? 'bg-indigo-500/20 text-indigo-300 font-bold border border-indigo-500/30 shadow-sm'
                     : 'text-slate-400 hover:text-white'
@@ -185,6 +189,7 @@ export default function ExplorerPage() {
                 </button>
                 <button
                   onClick={() => setActiveProviderId('osm_standard')}
+                  aria-pressed={activeProviderId === 'osm_standard'}
                   className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'osm_standard'
                     ? 'bg-teal-500/20 text-teal-300 font-bold border border-teal-500/30 shadow-sm'
                     : 'text-slate-400 hover:text-white'
@@ -204,6 +209,7 @@ export default function ExplorerPage() {
               {/* Fullscreen Toggle */}
               <button
                 onClick={handleToggleFullscreen}
+                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Expand Map Fullscreen'}
                 className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 transition-colors"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Expand Map Fullscreen'}
               >
@@ -292,6 +298,7 @@ export default function ExplorerPage() {
               <input
                 type="text"
                 placeholder="Filter stations by city or country..."
+                aria-label="Filter stations by city or country"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-cyan-500/20 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"

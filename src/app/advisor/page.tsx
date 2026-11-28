@@ -133,16 +133,16 @@ export default function AdvisorPage() {
       const payload = {
         question: textToSend,
         environmentalContext: {
-          aqi: aqiResult?.aqi ?? 150,
-          category: aqiResult?.category ?? 'Moderate',
-          dominantPollutant: aqiResult?.dominantPollutant ?? 'PM2.5',
-          dataSource: aqiResult?.dataSource ?? 'Open-Meteo',
-          calculatedAt: aqiResult?.calculatedAt ?? new Date().toISOString(),
-          temperature: weather?.temperature ?? 25,
-          windSpeed: weather?.windSpeed ?? 5,
-          humidity: weather?.humidity ?? 60,
-          dewPoint: weather?.dewPoint ?? 15,
-          isStagnant: weather?.isStagnantAir ?? true,
+          aqi: typeof aqiResult?.aqi === 'number' ? aqiResult.aqi : null,
+          category: aqiResult?.category || (typeof aqiResult?.aqi === 'number' ? 'Moderate' : 'Data Unavailable'),
+          dominantPollutant: aqiResult?.dominantPollutant || null,
+          dataSource: aqiResult?.dataSource || (aqiResult ? 'Telemetry Network' : 'Data Unavailable'),
+          calculatedAt: aqiResult?.calculatedAt || new Date().toISOString(),
+          temperature: typeof weather?.temperature === 'number' ? weather.temperature : null,
+          windSpeed: typeof weather?.windSpeed === 'number' ? weather.windSpeed : null,
+          humidity: typeof weather?.humidity === 'number' ? weather.humidity : null,
+          dewPoint: typeof weather?.dewPoint === 'number' ? weather.dewPoint : null,
+          isStagnant: typeof weather?.isStagnantAir === 'boolean' ? weather.isStagnantAir : null,
         },
         householdProfile: {
           city: profile.location.city,
@@ -259,7 +259,7 @@ export default function AdvisorPage() {
         </div>
 
         {/* Message Thread List */}
-        <div className="space-y-4 max-h-[520px] overflow-y-auto pr-2 scrollbar-thin">
+        <div role="log" aria-live="polite" aria-label="Advisor conversation history" className="space-y-4 max-h-[520px] overflow-y-auto pr-2 scrollbar-thin">
           {messages.map((msg) => (
             <div
               key={msg.id}
@@ -324,8 +324,8 @@ export default function AdvisorPage() {
                         <div className="flex items-center gap-1.5">
                           {msg.advisorData.isFallback !== undefined && (
                             <span className={`px-2 py-0.5 rounded border text-[9px] font-mono ${msg.advisorData.isFallback
-                                ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                                : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                              : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
                               }`}>
                               {msg.advisorData.isFallback ? 'Engine: Offline Heuristic' : `Engine: ${msg.advisorData.model || 'Gemini'}`}
                             </span>
@@ -364,12 +364,14 @@ export default function AdvisorPage() {
             type="text"
             value={inputQuery}
             onChange={(e) => setInputQuery(e.target.value)}
+            aria-label="Environmental health query or prompt for AI Advisor"
             placeholder="Ask a question about today's PM2.5, ventilation, sports, or purifier CADR..."
             className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700/80 text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 shadow-inner"
           />
           <button
             type="submit"
             disabled={isLoading || !inputQuery.trim()}
+            aria-label="Submit environmental health query"
             className="px-6 py-3 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-500 text-slate-950 font-bold text-xs flex items-center gap-2 hover:opacity-95 disabled:opacity-50 transition-opacity shadow-lg shadow-teal-500/25"
           >
             <span>Ask</span>

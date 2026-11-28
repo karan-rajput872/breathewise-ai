@@ -48,6 +48,11 @@ next-env.d.ts
 # backups and temporary files
 *.bak
 *.backup
+
+# video production scratch and raw recordings
+docs/competition/video-output/raw_recordings/
+docs/competition/video-output/audio/
+docs/competition/video-output/*.wav
 *.orig
 *.tmp
 *~
