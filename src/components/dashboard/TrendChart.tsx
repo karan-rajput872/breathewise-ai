@@ -35,6 +35,13 @@ export function TrendChart() {
     };
   });
 
+  // Derived summary metrics for assistive technology and screen readers
+  const validPm25 = hourly.map((h) => h.pm2_5).filter((v): v is number => typeof v === 'number' && !isNaN(v));
+  const peakPm25 = validPm25.length > 0 ? Math.max(...validPm25) : null;
+  const troughPm25 = validPm25.length > 0 ? Math.min(...validPm25) : null;
+  const peakHour = hourly.find((h) => h.pm2_5 === peakPm25);
+  const troughHour = hourly.find((h) => h.pm2_5 === troughPm25);
+
   return (
     <div className="mission-panel hud-bracket rounded-3xl p-6 shadow-xl space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -106,6 +113,37 @@ export function TrendChart() {
         <span className="flex items-center gap-1 text-teal-300">
           <Wind className="w-3 h-3" /> Peak dispersion normally observed between 12:00 PM and 04:00 PM.
         </span>
+      </div>
+
+      {/* Screen Reader Accessible Data Alternative */}
+      <div className="sr-only">
+        <h4>Screen Reader Data Summary: 24-Hour Diurnal PM2.5 and Dispersion Telemetry</h4>
+        <p>
+          {peakPm25 !== null && troughPm25 !== null
+            ? `Forecasted PM2.5 concentrations range from a trough of ${troughPm25.toFixed(1)} µg/m³ at ${new Date(troughHour?.time || '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} to a peak of ${peakPm25.toFixed(1)} µg/m³ at ${new Date(peakHour?.time || '').toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}. Diurnal wind speeds govern dispersion.`
+            : 'Time series PM2.5 forecasting data is currently synchronizing.'}
+        </p>
+        <table>
+          <caption>Hourly Forecast Data</caption>
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">PM2.5 (µg/m³)</th>
+              <th scope="col">Wind Speed (km/h)</th>
+              <th scope="col">CPCB Category</th>
+            </tr>
+          </thead>
+          <tbody>
+            {chartData.slice(0, 12).map((row, idx) => (
+              <tr key={idx}>
+                <td>{row.time}</td>
+                <td>{row.pm25 !== null ? row.pm25.toFixed(1) : 'N/A'}</td>
+                <td>{row.wind !== null ? `${row.wind.toFixed(1)} km/h` : 'N/A'}</td>
+                <td>{row.category || 'N/A'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
     </div>
   );

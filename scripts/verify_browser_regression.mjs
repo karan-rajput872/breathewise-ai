@@ -127,12 +127,13 @@ async function runVerification() {
     record('City Badge Interaction', false, err.message);
   }
 
-  // 6. Atmospheric Moisture Diurnal Dashboard on Homepage
+  // 6. Atmospheric Moisture Diurnal Dashboard & Boundary-Layer Stagnation Index on Homepage
   try {
     const moistureHeading = await page.$('text=/Moisture|Humidity|Vapor|Dewpoint/i');
-    record('Atmospheric Moisture Diurnal Dashboard', moistureHeading !== null, 'Moisture telemetry dashboard rendered');
+    const stagnationHeading = await page.$('text=/Stagnation Index|Model-Estimated/i');
+    record('Atmospheric Moisture & Stagnation Dashboard', moistureHeading !== null && stagnationHeading !== null, 'Moisture & Stagnation telemetry rendered');
   } catch (err) {
-    record('Atmospheric Moisture Diurnal Dashboard', false, err.message);
+    record('Atmospheric Moisture & Stagnation Dashboard', false, err.message);
   }
 
   // 7. Skip-to-main-content Link Accessibility
@@ -299,13 +300,13 @@ async function runVerification() {
     const permPol = headers['permissions-policy'];
 
     const hasAllHeaders = !!(csp && hsts && xfo && xcto && refPol && permPol);
-    const cspPruned = !csp.includes('generativelanguage.googleapis.com');
+    const cspPruned = !csp.includes('generativelanguage.googleapis.com') && !csp.includes('unsafe-eval');
     const leastPrivilegeVerified = hasAllHeaders && cspPruned;
 
     record(
       'Live HTTP Security Headers & CSP Least Privilege',
       leastPrivilegeVerified,
-      `CSP: ${!!csp}, HSTS: ${!!hsts}, XFO: ${xfo}, XCTO: ${xcto}, RefPol: ${refPol}, GenerativeLanguagePruned: ${cspPruned}`
+      `CSP: ${!!csp}, HSTS: ${!!hsts}, XFO: ${xfo}, XCTO: ${xcto}, RefPol: ${refPol}, UnsafeEvalPruned: ${!csp.includes('unsafe-eval')}`
     );
   } catch (err) {
     record('Live HTTP Security Headers & CSP Least Privilege', false, err.message);
@@ -358,11 +359,19 @@ async function runVerification() {
     const cacheControl = validRes.headers.get('cache-control');
     const cacheControlValid = cacheControl?.includes('no-store');
 
-    const apiHardeningPassed = getIs405 && plainIs415 && malformedIs400 && emptyIs400 && oversizedIs400 && cacheControlValid;
+    // 15g: Request exceeding 65536 bytes must return 413 Payload Too Large
+    const oversizedBodyRes = await fetch(`${BASE_URL}/api/advisor`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: 'Z'.repeat(70000) })
+    });
+    const oversizedIs413 = oversizedBodyRes.status === 413;
+
+    const apiHardeningPassed = getIs405 && plainIs415 && malformedIs400 && emptyIs400 && oversizedIs400 && cacheControlValid && oversizedIs413;
     record(
       'Defensive API Validation & Cache-Control (/api/advisor)',
       apiHardeningPassed,
-      `GET 405: ${getIs405}, Plain 415: ${plainIs415}, Malformed 400: ${malformedIs400}, Empty 400: ${emptyIs400}, Oversized 400: ${oversizedIs400}, CacheControl: ${cacheControl}`
+      `GET 405: ${getIs405}, Plain 415: ${plainIs415}, Malformed 400: ${malformedIs400}, Empty 400: ${emptyIs400}, Oversized 400: ${oversizedIs400}, Body 413: ${oversizedIs413}, CacheControl: ${cacheControl}`
     );
   } catch (err) {
     record('Defensive API Validation & Cache-Control (/api/advisor)', false, err.message);
