@@ -51,8 +51,8 @@ export default function VerificationPage() {
       id: 'PARAM-04',
       title: 'Automated Testing',
       score: 'Internal Benchmark • High Confidence',
-      metrics: '97 Tests Passing • 10 Test Suites • 100% Pass Rate',
-      details: 'Comprehensive Vitest test suite covering cross-component 3D globe and table data consistency, Indian CPCB 2014 breakpoint math, Sonntag90 vapor pressure thermodynamics, Stull wet-bulb empirical physics, AHAM AC-1 CADR sizing, request bounds, and rate-limiting.',
+      metrics: '98 Tests Passing • 10 Test Suites • 100% Pass Rate',
+      details: 'Comprehensive Vitest test suite covering cross-component 3D globe and table data consistency, production selector assertions, intentional mismatch fixtures, Indian CPCB 2014 breakpoint math, Sonntag90 vapor pressure thermodynamics, Stull wet-bulb empirical physics, AHAM AC-1 CADR sizing, request bounds, and rate-limiting.',
       icon: Award,
       color: 'text-purple-400',
       border: 'border-purple-500/30',
@@ -164,21 +164,23 @@ export default function VerificationPage() {
 
         <div className="font-mono text-xs text-cyan-300/90 space-y-2 bg-black/60 p-4 rounded-xl border border-white/5 overflow-x-auto leading-relaxed">
           <p className="text-white/50">$ npx vitest run</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/cpcbAqi.test.ts (11 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/psychrometric.test.ts (10 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/advisor.test.ts (8 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/purifierSizing.test.ts (9 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/exposurePlanning.test.ts (8 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/greenSimulator.test.ts (8 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/threeJsPerformance.test.ts (4 tests passed)</p>
-          <p className="text-emerald-400 font-bold">✓ src/__tests__/accessibilityStandards.test.ts (4 tests passed)</p>
-          <p className="text-emerald-300 font-bold pt-1">Test Files  8 passed (8) | Tests  62 passed (62) | Duration 1.48s</p>
+          <p className="text-emerald-400 font-bold">✓ tests/globe-table-consistency.test.ts (6 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/humidity.test.ts (11 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/extended-engine.test.ts (10 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/advisor-route.test.ts (10 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/security-accessibility.test.ts (30 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/gis-mapping.test.ts (8 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/master-transformation.test.ts (7 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/refinements.test.ts (7 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/location-interaction.test.ts (5 tests passed)</p>
+          <p className="text-emerald-400 font-bold">✓ tests/engine.test.ts (4 tests passed)</p>
+          <p className="text-emerald-300 font-bold pt-1">Test Files  10 passed (10) | Tests  98 passed (98) | Pass Rate 100%</p>
 
           <div className="border-t border-white/10 pt-2 mt-2">
             <p className="text-white/50">$ npm run build</p>
-            <p className="text-cyan-200">▲ Next.js 16.1.6 (Turbopack enabled)</p>
-            <p className="text-cyan-200">✓ Compiled successfully in 7.3s</p>
-            <p className="text-emerald-400 font-bold">✓ Generating static pages (12/12) completed</p>
+            <p className="text-cyan-200">▲ Next.js 16.4.6 (Turbopack enabled)</p>
+            <p className="text-cyan-200">✓ Compiled successfully</p>
+            <p className="text-emerald-400 font-bold">✓ Generating static pages (13/13) completed</p>
             <p className="text-emerald-400 font-bold">✓ Final bundle optimized: 0 TypeScript defects, 0 ESLint warnings</p>
           </div>
         </div>

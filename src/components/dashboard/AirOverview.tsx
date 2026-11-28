@@ -150,8 +150,12 @@ export function AirOverview() {
                   <Thermometer className="w-3.5 h-3.5 text-rose-400" />
                   <span>Temperature</span>
                 </div>
-                <div className="text-lg font-bold text-white">{weather.temperature}°C</div>
-                <div className="text-[10px] text-slate-400">Feels {weather.apparentTemperature}°C</div>
+                <div className="text-lg font-bold text-white">
+                  {weather.temperature !== null ? `${weather.temperature}°C` : '--'}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {weather.apparentTemperature !== null ? `Feels ${weather.apparentTemperature}°C` : 'Feels --'}
+                </div>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-center space-y-1">
@@ -160,10 +164,13 @@ export function AirOverview() {
                   <span>Humidity & Dew</span>
                 </div>
                 <div className="text-lg font-bold text-white">
-                  {weather.humidity}% <span className="text-xs font-mono text-cyan-300">({weather.dewPoint}°C)</span>
+                  {weather.humidity !== null ? `${weather.humidity}%` : '--'}
+                  {weather.dewPoint !== null && (
+                    <span className="text-xs font-mono text-cyan-300 ml-1">({weather.dewPoint}°C)</span>
+                  )}
                 </div>
                 <div className="text-[10px] text-slate-400">
-                  {weather.humidityCategory} Comfort
+                  {weather.humidityCategory ? `${weather.humidityCategory} Comfort` : 'Unavailable'}
                 </div>
               </div>
 
@@ -172,9 +179,11 @@ export function AirOverview() {
                   <Wind className="w-3.5 h-3.5 text-teal-400" />
                   <span>Wind Speed</span>
                 </div>
-                <div className="text-lg font-bold text-white">{weather.windSpeed} km/h</div>
+                <div className="text-lg font-bold text-white">
+                  {weather.windSpeed !== null ? `${weather.windSpeed} km/h` : '--'}
+                </div>
                 <div className="text-[10px] font-medium" style={{ color: weather.isStagnantAir ? '#F87171' : '#34D399' }}>
-                  {weather.isStagnantAir ? 'Stagnant (Trap)' : 'Dispersive'}
+                  {weather.isStagnantAir !== null ? (weather.isStagnantAir ? 'Stagnant (Trap)' : 'Dispersive') : 'Unavailable'}
                 </div>
               </div>
 
@@ -183,7 +192,7 @@ export function AirOverview() {
                   <Compass className="w-3.5 h-3.5 text-amber-400" />
                   <span>Ventilation</span>
                 </div>
-                <div className="text-lg font-bold text-teal-300">{weather.ventilationIndex}</div>
+                <div className="text-lg font-bold text-teal-300">{weather.ventilationIndex || 'Unavailable'}</div>
                 <div className="text-[10px] text-slate-400">Outdoor Refresh</div>
               </div>
             </div>

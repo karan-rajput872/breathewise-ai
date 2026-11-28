@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { AQICalculationResult, WeatherData, HourlyForecastItem } from '../../types/air';
 import { useProfile } from './ProfileContext';
 import { fetchLiveAirQuality, DEMONSTRATION_AIR_DATA, generateDemonstrationHourly } from '../services/open-meteo';
@@ -74,14 +74,26 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       console.error('Error fetching live air data, falling back to demonstration state:', err);
-      const fallbackResult = calculateCPCBAQI(DEMONSTRATION_AIR_DATA.current, 'Demonstration Fallback Dataset', true);
-      fallbackResult.canonicalLocationId = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+      const fallbackResult = calculateCPCBAQI(
+        DEMONSTRATION_AIR_DATA.current,
+        {
+          dataSource: 'Synthetic Planetary Demonstration Model (Non-Live)',
+          sourceType: 'UNAVAILABLE',
+          qualityStatus: 'CALIBRATED_FALLBACK',
+          freshnessStatus: 'OFFLINE',
+          isDemo: true,
+        }
+      );
+      // Strictly do not attribute demo readings to the real-world requested coordinates
+      fallbackResult.canonicalLocationId = undefined;
+      fallbackResult.stationOrGridName = 'Simulated Global Reference Model (Offline)';
       fallbackResult.retrievalTime = new Date().toISOString();
+      fallbackResult.observationTime = undefined;
       setAqiResult(fallbackResult);
       setWeather(DEMONSTRATION_AIR_DATA.weather);
       setHourly(generateDemonstrationHourly());
       setIsDemonstrationData(true);
-      setError('Live sensors temporarily unreachable. Displaying calibrated demonstration environmental model.');
+      setError('Live sensors temporarily unreachable. Displaying synthetic demonstration environmental model.');
     } finally {
       if (currentSequence === requestSequenceRef.current) {
         setIsLoading(false);
@@ -105,11 +117,13 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
     }
   }, [profile.location.latitude, profile.location.longitude, profile.location.displayName, loadDataForLocation]);
 
-  const refreshData = async () => {
-    await loadDataForLocation(profile.location.latitude, profile.location.longitude, profile.location.displayName);
-  };
+  const refreshData = useCallback(async () => {
+    if (profile.location?.latitude && profile.location?.longitude) {
+      await loadDataForLocation(profile.location.latitude, profile.location.longitude, profile.location.displayName);
+    }
+  }, [profile.location.latitude, profile.location.longitude, profile.location.displayName, loadDataForLocation]);
 
-  const searchLocation = async (query: string) => {
+  const searchLocation = useCallback(async (query: string) => {
     if (!query || query.trim().length < 2) return [];
     try {
       const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=6&language=en&format=json`);
@@ -120,9 +134,9 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
       console.error('Geocoding search error:', err);
       return [];
     }
-  };
+  }, []);
 
-  const selectLocation = (loc: { name: string; latitude: number; longitude: number; country: string; admin1?: string }) => {
+  const selectLocation = useCallback((loc: { name: string; latitude: number; longitude: number; country: string; admin1?: string }) => {
     updateProfile({
       location: {
         city: loc.name,
@@ -134,22 +148,32 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
         isDetected: false,
       },
     });
-  };
+  }, [updateProfile]);
+
+  const contextValue = useMemo(() => ({
+    aqiResult,
+    weather,
+    hourly,
+    isLoading,
+    error,
+    isDemonstrationData,
+    refreshData,
+    searchLocation,
+    selectLocation,
+  }), [
+    aqiResult,
+    weather,
+    hourly,
+    isLoading,
+    error,
+    isDemonstrationData,
+    refreshData,
+    searchLocation,
+    selectLocation,
+  ]);
 
   return (
-    <AirDataContext.Provider
-      value={{
-        aqiResult,
-        weather,
-        hourly,
-        isLoading,
-        error,
-        isDemonstrationData,
-        refreshData,
-        searchLocation,
-        selectLocation,
-      }}
-    >
+    <AirDataContext.Provider value={contextValue}>
       {children}
     </AirDataContext.Provider>
   );

@@ -5,7 +5,7 @@ export interface GlobalCityPoint {
   countryCode?: string;
   latitude: number;
   longitude: number;
-  aqi?: number;
+  aqi?: number | null;
   aqiStandard?: string;
   healthStatus?: string;
   temp?: number;

@@ -7,6 +7,11 @@ import { getCategoryFromAQI, getCategoryColor } from '../../lib/aqi/cpcb';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 import {
+  getResolvedBadgeViewModel,
+  buildDynamicSelectedPin,
+  isLocationSelected,
+} from '../../lib/environmental-data/selectors';
+import {
   RotateCw,
   Compass,
   Layers,
@@ -190,7 +195,7 @@ function checkWebGLSupported(): boolean {
 
 export default function InteractiveEarth() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { aqiResult, selectLocation } = useAirData();
+  const { aqiResult, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
 
   // Freshness tracking refs for animation loop
@@ -203,6 +208,11 @@ export default function InteractiveEarth() {
   useEffect(() => {
     aqiResultRef.current = aqiResult;
   }, [aqiResult]);
+
+  const selectLocationRef = useRef(selectLocation);
+  useEffect(() => {
+    selectLocationRef.current = selectLocation;
+  }, [selectLocation]);
 
   const [projectedBadges, setProjectedBadges] = useState<ProjectedCityBadge[]>([]);
   const [showBorders, setShowBorders] = useState(true);
@@ -283,6 +293,11 @@ export default function InteractiveEarth() {
       clearTimeout(idleResumeTimerRef.current);
     }
   }, []);
+
+  const navigateToCoordinatesRef = useRef(navigateToCoordinates);
+  useEffect(() => {
+    navigateToCoordinatesRef.current = navigateToCoordinates;
+  }, [navigateToCoordinates]);
 
   // Synchronize when profile location changes externally
   useEffect(() => {
@@ -524,16 +539,16 @@ export default function InteractiveEarth() {
           });
 
           if (closestCity && minDistance < 18) {
-            selectLocation({
+            selectLocationRef.current({
               name: (closestCity as GlobalCityPoint).name,
               country: (closestCity as GlobalCityPoint).country,
               latitude: (closestCity as GlobalCityPoint).latitude,
               longitude: (closestCity as GlobalCityPoint).longitude,
             });
-            navigateToCoordinates((closestCity as GlobalCityPoint).latitude, (closestCity as GlobalCityPoint).longitude, 190, 'CITY');
+            navigateToCoordinatesRef.current((closestCity as GlobalCityPoint).latitude, (closestCity as GlobalCityPoint).longitude, 190, 'CITY');
           } else {
             // General continental/surface focus
-            navigateToCoordinates(lat, lon, 210, 'COUNTRY');
+            navigateToCoordinatesRef.current(lat, lon, 210, 'COUNTRY');
           }
         }
       }
@@ -616,22 +631,15 @@ export default function InteractiveEarth() {
 
         // Check if selected location from profile is among presets
         const hasPresetMatch = targetCities.some(
-          (c) =>
-            (currentProfile.location.displayName && currentProfile.location.displayName.toLowerCase().includes(c.name.toLowerCase())) ||
-            (Math.abs(currentProfile.location.latitude - c.latitude) < 0.15 && Math.abs(currentProfile.location.longitude - c.longitude) < 0.15)
+          (c) => isLocationSelected(c, currentProfile.location)
         );
 
         // If user selected a custom or searched location not in presets, add dynamic 3D marker
         if (!hasPresetMatch && currentProfile.location?.latitude && currentProfile.location?.longitude) {
-          targetCities.push({
-            id: 'custom-selected-pin',
-            name: currentProfile.location.city || currentProfile.location.displayName.split(',')[0] || 'Selected Station',
-            country: currentProfile.location.country || '',
-            countryCode: currentProfile.location.country ? currentProfile.location.country.slice(0, 3).toUpperCase() : 'LOC',
-            latitude: currentProfile.location.latitude,
-            longitude: currentProfile.location.longitude,
-            aqi: currentAqi?.aqi ?? 85,
-          });
+          const dynamicPin = buildDynamicSelectedPin(currentProfile.location, currentAqi);
+          if (dynamicPin) {
+            targetCities.push(dynamicPin);
+          }
         }
 
         targetCities.forEach((city) => {
@@ -704,7 +712,7 @@ export default function InteractiveEarth() {
       starsMaterial.dispose();
       renderer.dispose();
     };
-  }, [navigateToCoordinates, selectLocation, sunDirectionView, webglSupported]);
+  }, [sunDirectionView, webglSupported]);
 
   // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -789,27 +797,21 @@ export default function InteractiveEarth() {
       {/* ─── PINNED CIRCULAR BADGES OVER CITIES (OCCLUSION PROTECTED) ─── */}
       <div className="absolute inset-0 pointer-events-none z-20">
         {projectedBadges.map(({ city, x, y, scale }) => {
-          const isSelected =
-            city.id === 'custom-selected-pin' ||
-            profile.location.displayName.toLowerCase().includes(city.name.toLowerCase()) ||
-            (Math.abs(profile.location.latitude - city.latitude) < 0.2 && Math.abs(profile.location.longitude - city.longitude) < 0.2);
+          const badgeVM = getResolvedBadgeViewModel(
+            city,
+            profile.location,
+            aqiResult,
+            isDemonstrationData
+          );
 
-          const displayAqi = isSelected && aqiResult?.aqi !== undefined && aqiResult?.aqi !== null
-            ? aqiResult.aqi
-            : city.aqi;
-
-          const displayColorCode = isSelected && aqiResult?.colorCode
-            ? aqiResult.colorCode
-            : undefined;
-
-          const { bg, border, text } = getAqiColor(displayAqi, displayColorCode);
+          const { bg, border, text } = getAqiColor(badgeVM.aqi, badgeVM.colorCode);
 
           return (
             <div
               key={city.id}
               role="button"
               tabIndex={0}
-              aria-label={`${city.name}, ${city.country}: ${isSelected ? 'Live CPCB ' : ''}AQI ${displayAqi}`}
+              aria-label={badgeVM.ariaLabel}
               style={{
                 transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`,
                 transition: 'transform 0.08s ease-out',
@@ -844,7 +846,7 @@ export default function InteractiveEarth() {
               }}
             >
               {/* Pulsing ring on selected city */}
-              {isSelected && (
+              {badgeVM.isSelected && (
                 <div
                   style={{ borderColor: bg }}
                   className="absolute -inset-2 rounded-full border-2 animate-ping opacity-75 pointer-events-none"
@@ -854,15 +856,15 @@ export default function InteractiveEarth() {
               {/* Numbered Circular Badge */}
               <div
                 style={{ backgroundColor: bg, borderColor: border, color: text }}
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[11px] sm:text-xs shadow-lg border-2 transition-transform group-hover:scale-125 ${isSelected ? 'ring-4 ring-cyan-400/40 scale-110' : ''
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[11px] sm:text-xs shadow-lg border-2 transition-transform group-hover:scale-125 ${badgeVM.isSelected ? 'ring-4 ring-cyan-400/40 scale-110' : ''
                   }`}
               >
-                {displayAqi !== undefined && displayAqi !== null ? displayAqi : '--'}
+                {badgeVM.displayAqiText}
               </div>
 
               {/* City Label Popup on Hover or Selection */}
               <div
-                className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 px-2 py-0.5 rounded-md bg-slate-900/90 text-[10px] font-bold text-white whitespace-nowrap border border-slate-700/80 shadow-md backdrop-blur-sm pointer-events-none transition-opacity ${isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 px-2 py-0.5 rounded-md bg-slate-900/90 text-[10px] font-bold text-white whitespace-nowrap border border-slate-700/80 shadow-md backdrop-blur-sm pointer-events-none transition-opacity ${badgeVM.isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                   }`}
               >
                 {city.name} {city.countryCode ? `(${city.countryCode})` : ''}

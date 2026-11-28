@@ -343,10 +343,10 @@ export default function LeafletAirMap({
     }).addTo(map);
 
     // Formulate Redesigned Comprehensive Environmental Popup
-    const tempStr = weather?.temperature !== undefined ? `${weather.temperature}°C` : 'Unavailable';
-    const humStr = weather?.humidity !== undefined ? `${weather.humidity}%` : 'Unavailable';
-    const dewStr = weather?.dewPoint !== undefined ? `${weather.dewPoint}°C` : 'Unavailable';
-    const windStr = weather?.windSpeed !== undefined ? `${weather.windSpeed.toFixed(1)} km/h` : 'Unavailable';
+    const tempStr = weather?.temperature != null ? `${weather.temperature}°C` : 'Unavailable';
+    const humStr = weather?.humidity != null ? `${weather.humidity}%` : 'Unavailable';
+    const dewStr = weather?.dewPoint != null ? `${weather.dewPoint}°C` : 'Unavailable';
+    const windStr = weather?.windSpeed != null ? `${weather.windSpeed.toFixed(1)} km/h` : 'Unavailable';
 
     const pm25Val = subIndices?.pm2_5?.concentration !== undefined ? `${subIndices.pm2_5.concentration.toFixed(1)} µg/m³` : 'N/A';
     const pm10Val = subIndices?.pm10?.concentration !== undefined ? `${subIndices.pm10.concentration.toFixed(1)} µg/m³` : 'N/A';

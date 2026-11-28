@@ -226,30 +226,79 @@ export async function fetchLiveAirQuality(
 
     // Attach Canonical Tracking Telemetry
     cpcbResult.canonicalLocationId = `${lat.toFixed(4)},${lon.toFixed(4)}`;
-    cpcbResult.observationTime = currAqi.time || new Date().toISOString();
+    cpcbResult.observationTime = currAqi.time || undefined;
     cpcbResult.retrievalTime = new Date().toISOString();
 
-    const windSpeedKmH = currWeather.wind_speed_10m ?? 0;
-    const isStagnant = windSpeedKmH < 6.0; // below 6 km/h traps surface pollutants
+    const windSpeedKmH = currWeather.wind_speed_10m !== undefined && currWeather.wind_speed_10m !== null
+      ? Number(Number(currWeather.wind_speed_10m).toFixed(1))
+      : null;
+    const isStagnant = windSpeedKmH !== null ? windSpeedKmH < 6.0 : null;
 
-    const tempVal = Math.round(currWeather.temperature_2m ?? 25);
-    const humidityVal = Math.round(currWeather.relative_humidity_2m ?? 50);
-    const dewPointVal = currWeather.dew_point_2m !== undefined && currWeather.dew_point_2m !== null
-      ? Number(currWeather.dew_point_2m.toFixed(1))
-      : calculateDewPoint(tempVal, humidityVal);
+    const tempVal = currWeather.temperature_2m !== undefined && currWeather.temperature_2m !== null
+      ? Math.round(currWeather.temperature_2m)
+      : null;
+    const humidityVal = currWeather.relative_humidity_2m !== undefined && currWeather.relative_humidity_2m !== null
+      ? Math.round(currWeather.relative_humidity_2m)
+      : null;
 
-    const esVal = calculateSaturationVaporPressure(tempVal);
-    const eVal = calculateActualVaporPressure(tempVal, humidityVal);
-    const ahVal = calculateAbsoluteHumidity(tempVal, humidityVal);
-    const twVal = calculateWetBulbTemperature(tempVal, humidityVal);
-    const { risk: condensationRisk, margin: surfaceMargin } = calculateCondensationRisk(tempVal, dewPointVal);
+    let dewPointVal: number | null = null;
+    if (currWeather.dew_point_2m !== undefined && currWeather.dew_point_2m !== null) {
+      dewPointVal = Number(currWeather.dew_point_2m.toFixed(1));
+    } else if (tempVal !== null && humidityVal !== null) {
+      dewPointVal = calculateDewPoint(tempVal, humidityVal);
+    }
 
-    const humCategory = getHumidityCategory(humidityVal);
-    const humExplanation = getHumidityComfortExplanation(humCategory, dewPointVal, tempVal);
+    const apparentTempVal = currWeather.apparent_temperature !== undefined && currWeather.apparent_temperature !== null
+      ? Math.round(currWeather.apparent_temperature)
+      : null;
+
+    let esVal: number | null = null;
+    let eVal: number | null = null;
+    let ahVal: number | null = null;
+    let twVal: number | null = null;
+    let humCategory: HumidityCategory | null = null;
+    let humExplanation: string | null = null;
+    let condensationRisk: CondensationRiskLevel | null = null;
+    let surfaceMargin: number | null = null;
+
+    if (tempVal !== null) {
+      esVal = calculateSaturationVaporPressure(tempVal);
+    }
+
+    if (tempVal !== null && humidityVal !== null) {
+      eVal = calculateActualVaporPressure(tempVal, humidityVal);
+      ahVal = calculateAbsoluteHumidity(tempVal, humidityVal);
+      twVal = calculateWetBulbTemperature(tempVal, humidityVal);
+      humCategory = getHumidityCategory(humidityVal);
+      humExplanation = getHumidityComfortExplanation(humCategory, dewPointVal ?? 15, tempVal);
+    }
+
+    if (tempVal !== null && dewPointVal !== null) {
+      const cond = calculateCondensationRisk(tempVal, dewPointVal);
+      condensationRisk = cond.risk;
+      surfaceMargin = cond.margin;
+    }
+
+    const weatherCodeVal = currWeather.weather_code !== undefined && currWeather.weather_code !== null
+      ? currWeather.weather_code
+      : null;
+
+    const precipitationVal = currWeather.precipitation !== undefined && currWeather.precipitation !== null
+      ? currWeather.precipitation
+      : null;
+
+    const windDirectionVal = currWeather.wind_direction_10m !== undefined && currWeather.wind_direction_10m !== null
+      ? currWeather.wind_direction_10m
+      : null;
+
+    let ventilationIndex: 'Poor' | 'Moderate' | 'Good' | 'Unavailable' = 'Unavailable';
+    if (windSpeedKmH !== null) {
+      ventilationIndex = windSpeedKmH > 15 ? 'Good' : (windSpeedKmH > 7 ? 'Moderate' : 'Poor');
+    }
 
     const weatherData: WeatherData = {
       temperature: tempVal,
-      apparentTemperature: Math.round(currWeather.apparent_temperature ?? 25),
+      apparentTemperature: apparentTempVal,
       humidity: humidityVal,
       relativeHumidity: humidityVal,
       dewPoint: dewPointVal,
@@ -261,13 +310,13 @@ export async function fetchLiveAirQuality(
       surfaceThermalMargin: surfaceMargin,
       humidityCategory: humCategory,
       humidityComfortExplanation: humExplanation,
-      windSpeed: Number((windSpeedKmH).toFixed(1)),
-      windDirection: currWeather.wind_direction_10m ?? 0,
-      precipitation: currWeather.precipitation ?? 0,
-      weatherCode: currWeather.weather_code ?? 0,
-      conditionText: interpretWeatherCode(currWeather.weather_code, isStagnant),
+      windSpeed: windSpeedKmH,
+      windDirection: windDirectionVal,
+      precipitation: precipitationVal,
+      weatherCode: weatherCodeVal,
+      conditionText: interpretWeatherCode(weatherCodeVal ?? 0, isStagnant ?? false),
       isStagnantAir: isStagnant,
-      ventilationIndex: windSpeedKmH > 15 ? 'Good' : (windSpeedKmH > 7 ? 'Moderate' : 'Poor'),
+      ventilationIndex,
     };
 
     // Parse hourly forecast (next 24-48 hours)
