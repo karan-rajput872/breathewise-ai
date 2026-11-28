@@ -39,8 +39,14 @@ export default function RootLayout({
         <ProfileProvider>
           <AirDataProvider>
             <div className="relative z-10 flex flex-col min-h-screen">
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-cyan-400 focus:text-slate-950 focus:font-bold focus:rounded-xl shadow-2xl focus:outline-none focus:ring-2 focus:ring-cyan-300 transition-all"
+              >
+                Skip to main content
+              </a>
               <Navbar />
-              <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+              <main id="main-content" tabIndex={-1} className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 focus:outline-none">
                 {children}
               </main>
               <Footer />

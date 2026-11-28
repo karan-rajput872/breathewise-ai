@@ -199,6 +199,7 @@ export default function InteractiveEarth() {
 
   // Critical architectural fix: Use refs for animation variables to prevent Three.js remounting
   const isRotatingRef = useRef(true);
+  const prefersReducedMotionRef = useRef(false);
   const sceneRef = useRef<THREE.Scene | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -286,6 +287,16 @@ export default function InteractiveEarth() {
   useEffect(() => {
     if (!containerRef.current || !webglSupported) return;
     const container = containerRef.current;
+
+    // Prefers-reduced-motion check for accessible planetary motion
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    prefersReducedMotionRef.current = motionQuery.matches;
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      prefersReducedMotionRef.current = e.matches;
+    };
+    if (motionQuery.addEventListener) {
+      motionQuery.addEventListener('change', handleMotionChange);
+    }
 
     const width = container.clientWidth;
     const height = container.clientHeight || 580;
@@ -565,14 +576,14 @@ export default function InteractiveEarth() {
           camera.position.z = targetCameraZRef.current;
           isTransitioningRef.current = false;
         }
-      } else if (isRotatingRef.current && globeGroup) {
+      } else if (isRotatingRef.current && globeGroup && !prefersReducedMotionRef.current) {
         globeGroup.rotation.y += 0.0009;
       }
 
-      if (cloudsMesh) {
+      if (cloudsMesh && !prefersReducedMotionRef.current) {
         cloudsMesh.rotation.y += 0.0013;
       }
-      if (starfield) {
+      if (starfield && !prefersReducedMotionRef.current) {
         starfield.rotation.y += 0.00015;
       }
 
@@ -624,6 +635,9 @@ export default function InteractiveEarth() {
 
     return () => {
       cancelAnimationFrame(animId);
+      if (motionQuery.removeEventListener) {
+        motionQuery.removeEventListener('change', handleMotionChange);
+      }
       window.removeEventListener('resize', handleResize);
       container.removeEventListener('mousedown', onPointerDown);
       window.removeEventListener('mousemove', onPointerMove);
@@ -744,11 +758,14 @@ export default function InteractiveEarth() {
           return (
             <div
               key={city.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`${city.name}, ${city.country}: AQI ${city.aqi}`}
               style={{
                 transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`,
                 transition: 'transform 0.08s ease-out',
               }}
-              className="absolute top-0 left-0 pointer-events-auto cursor-pointer group"
+              className="absolute top-0 left-0 pointer-events-auto cursor-pointer group focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded-full"
               onClick={(e) => {
                 e.stopPropagation();
                 selectLocation({
@@ -758,6 +775,19 @@ export default function InteractiveEarth() {
                   longitude: city.longitude,
                 });
                 navigateToCoordinates(city.latitude, city.longitude, 190, 'CITY');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  selectLocation({
+                    name: city.name,
+                    country: city.country,
+                    latitude: city.latitude,
+                    longitude: city.longitude,
+                  });
+                  navigateToCoordinates(city.latitude, city.longitude, 190, 'CITY');
+                }
               }}
             >
               {/* Pulsing ring on selected city */}
@@ -795,6 +825,7 @@ export default function InteractiveEarth() {
       <div className="absolute top-4 left-4 z-30 flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/85 backdrop-blur-md border border-slate-700/60 text-[11px] font-mono text-slate-300 shadow-lg">
         <button
           onClick={handleResetPlanet}
+          aria-label="Reset planetary orbit and view"
           className="hover:text-cyan-400 transition-colors flex items-center gap-1"
         >
           <Compass className="w-3.5 h-3.5 text-cyan-400" />
@@ -813,6 +844,7 @@ export default function InteractiveEarth() {
       <div className="absolute bottom-4 right-4 z-30 flex items-center gap-1.5 p-1 rounded-2xl bg-slate-900/85 backdrop-blur-md border border-slate-700/60 shadow-lg text-slate-300">
         <button
           onClick={() => handleZoom('in')}
+          aria-label="Zoom in closer to planetary surface"
           title="Zoom in closer to planetary surface"
           className="p-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors"
         >
@@ -820,6 +852,7 @@ export default function InteractiveEarth() {
         </button>
         <button
           onClick={() => handleZoom('out')}
+          aria-label="Zoom out to whole planet view"
           title="Zoom out to whole planet view"
           className="p-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors"
         >
@@ -827,6 +860,8 @@ export default function InteractiveEarth() {
         </button>
         <button
           onClick={() => setShowBorders((prev) => !prev)}
+          aria-label="Toggle orbital coordinate grid"
+          aria-pressed={showBorders}
           title="Toggle Lat/Lon Orbital Grid"
           className={`p-2 rounded-xl transition-colors ${showBorders ? 'bg-cyan-500/20 text-cyan-300' : 'hover:bg-slate-800'}`}
         >
@@ -834,6 +869,7 @@ export default function InteractiveEarth() {
         </button>
         <button
           onClick={handleResetPlanet}
+          aria-label="Reset planetary orbit and view"
           title="Reset globe rotation and orbit"
           className="p-2 rounded-xl hover:bg-slate-800 hover:text-white transition-colors"
         >

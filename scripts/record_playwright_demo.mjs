@@ -215,7 +215,9 @@ async function run() {
   try {
     const layerBtn = await page.$('button:has-text("NO2"), button:has-text("PM2.5"), button:has-text("AQI")');
     if (layerBtn) await layerBtn.click();
-  } catch (e) {}
+  } catch {
+    // optional interaction
+  }
   await page.waitForTimeout(18000);
 
   // SCENE 05: Scientific AQI Intelligence (38s)
@@ -240,7 +242,9 @@ async function run() {
   try {
     const exhaustBtn = await page.$('button:has-text("Exhaust"), button:has-text("Fan"), button:has-text("Ventilation")');
     if (exhaustBtn) await exhaustBtn.click();
-  } catch (e) {}
+  } catch {
+    // optional interaction
+  }
   await page.waitForTimeout(22000);
 
   // SCENE 07: Family Biosphere & Indoor CADR (32s)
@@ -252,7 +256,9 @@ async function run() {
   try {
     const demoBtn = await page.$('button:has-text("Children"), button:has-text("Infants"), button:has-text("Seniors")');
     if (demoBtn) await demoBtn.click();
-  } catch (e) {}
+  } catch {
+    // optional interaction
+  }
   await page.waitForTimeout(6000);
 
   // Navigate to /indoor CADR calculator
@@ -263,7 +269,9 @@ async function run() {
   try {
     const unitBtn = await page.$('button:has-text("Feet"), button:has-text("ft")');
     if (unitBtn) await unitBtn.click();
-  } catch (e) {}
+  } catch {
+    // optional interaction
+  }
   await page.waitForTimeout(8000);
 
   // SCENE 08: Grounded AI Advisor & Medical Guardrail (36s)
@@ -279,8 +287,8 @@ async function run() {
     await page.waitForTimeout(2000);
     const submitBtn = await page.$('button[type="submit"], button:has-text("Send"), button:has-text("Generate")');
     if (submitBtn) await submitBtn.click();
-  } catch (e) {
-    console.log("Advisor submit handled:", e.message);
+  } catch (err) {
+    console.log("Advisor submit handled:", err instanceof Error ? err.message : String(err));
   }
   await page.waitForTimeout(26000);
 
@@ -300,7 +308,9 @@ async function run() {
     if (slider) {
       await slider.fill('106');
     }
-  } catch (e) {}
+  } catch {
+    // optional interaction
+  }
   await page.waitForTimeout(10000);
 
   // SCENE 10: All Six Evaluation Parameters (44s)

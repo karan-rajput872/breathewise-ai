@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useProfile } from '../../lib/context/ProfileContext';
 import { HouseholdProfile } from '../../types/profile';
 import {
@@ -31,6 +31,66 @@ export default function SettingsPage() {
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const cancelBtnRef = useRef<HTMLButtonElement | null>(null);
+  const deleteTriggerBtnRef = useRef<HTMLButtonElement | null>(null);
+  const prevShowDeleteModalRef = useRef(false);
+
+  useEffect(() => {
+    if (showDeleteModal) {
+      // 1. Initial focus on Cancel button (safe default)
+      cancelBtnRef.current?.focus();
+
+      const handleKeyDown = (e: KeyboardEvent) => {
+        // 2. Escape key dismissal
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          setShowDeleteModal(false);
+          return;
+        }
+
+        // 3. Cyclical keyboard focus trap (Tab & Shift+Tab containment)
+        if (e.key === 'Tab') {
+          const dialog = dialogRef.current;
+          if (!dialog) return;
+
+          const focusableElements = Array.from(
+            dialog.querySelectorAll<HTMLElement>(
+              'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]):not([disabled])'
+            )
+          ).filter((el) => el.offsetParent !== null || el.offsetWidth > 0 || el.offsetHeight > 0);
+
+          if (focusableElements.length === 0) {
+            e.preventDefault();
+            return;
+          }
+
+          const firstElement = focusableElements[0];
+          const lastElement = focusableElements[focusableElements.length - 1];
+
+          if (e.shiftKey) {
+            if (document.activeElement === firstElement || !dialog.contains(document.activeElement)) {
+              e.preventDefault();
+              lastElement.focus();
+            }
+          } else {
+            if (document.activeElement === lastElement || !dialog.contains(document.activeElement)) {
+              e.preventDefault();
+              firstElement.focus();
+            }
+          }
+        }
+      };
+
+      window.addEventListener('keydown', handleKeyDown);
+      return () => window.removeEventListener('keydown', handleKeyDown);
+    } else if (prevShowDeleteModalRef.current) {
+      // 4. Focus restoration to the original trigger button
+      deleteTriggerBtnRef.current?.focus();
+    }
+    prevShowDeleteModalRef.current = showDeleteModal;
+  }, [showDeleteModal]);
 
   // Synchronize form inputs whenever the underlying profile changes
   useEffect(() => {
@@ -125,8 +185,9 @@ export default function SettingsPage() {
 
         <div className="space-y-4 text-xs">
           <div>
-            <label className="text-slate-300 block mb-1 font-semibold">Household Size (People):</label>
+            <label htmlFor="household-size" className="text-slate-300 block mb-1 font-semibold">Household Size (People):</label>
             <input
+              id="household-size"
               type="number"
               min="1"
               max="20"
@@ -192,8 +253,9 @@ export default function SettingsPage() {
 
           <div className="pt-4 border-t border-slate-800 space-y-4">
             <div>
-              <label className="text-slate-300 block mb-1 font-semibold">Primary Daily Commute Mode:</label>
+              <label htmlFor="settings-commute-mode" className="text-slate-300 block mb-1 font-semibold">Primary Daily Commute Mode:</label>
               <select
+                id="settings-commute-mode"
                 value={commuteMode}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setCommuteMode(e.target.value as HouseholdProfile['commuteMode'])}
                 className="w-full sm:w-72 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500"
@@ -207,8 +269,9 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label className="text-slate-300 block mb-1 font-semibold">One-Way Commute Duration (Minutes):</label>
+              <label htmlFor="settings-commute-minutes" className="text-slate-300 block mb-1 font-semibold">One-Way Commute Duration (Minutes):</label>
               <input
+                id="settings-commute-minutes"
                 type="number"
                 min="5"
                 max="180"
@@ -251,9 +314,10 @@ export default function SettingsPage() {
             </button>
 
             <button
+              ref={deleteTriggerBtnRef}
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="px-4 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 font-semibold text-xs flex items-center gap-1.5 transition-colors focus:ring-2 focus:ring-red-400"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete Data</span>
@@ -274,36 +338,45 @@ export default function SettingsPage() {
       {/* IN-APP ACCESSIBLE DELETION CONFIRMATION MODAL (NO BROWSER POPUPS) */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-          <div className="bg-[#0b132b] border border-red-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-dialog-title"
+            aria-describedby="delete-dialog-desc"
+            className="bg-[#0b132b] border border-red-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+          >
             <div className="flex items-center justify-between text-red-400">
               <div className="flex items-center gap-2 font-bold text-base">
                 <AlertTriangle className="w-5 h-5 text-red-400" />
-                <span>Delete All Household Data?</span>
+                <h3 id="delete-dialog-title">Delete All Household Data?</h3>
               </div>
               <button
                 onClick={() => setShowDeleteModal(false)}
+                aria-label="Close dialog"
                 className="text-slate-400 hover:text-white p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">
+            <p id="delete-dialog-desc" className="text-xs text-slate-300 leading-relaxed">
               Are you sure you want to permanently delete all stored household sensitivities, commute preferences, and local cache? The application will immediately revert to default Guest Mode.
             </p>
 
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
+                ref={cancelBtnRef}
                 type="button"
                 onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700 transition-colors"
+                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700 transition-colors focus:ring-2 focus:ring-slate-400"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteAction}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors shadow-lg shadow-red-600/30"
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors shadow-lg shadow-red-600/30 focus:ring-2 focus:ring-red-400"
               >
                 Yes, Delete Data
               </button>

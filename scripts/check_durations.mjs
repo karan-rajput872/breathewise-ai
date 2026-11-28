@@ -35,5 +35,5 @@ for (const s of scenes) {
 }
 
 console.log('Scene Durations:');
-sceneInfo.forEach((s, idx) => console.log(`${s.name}: ${s.duration.toFixed(2)}s`));
+sceneInfo.forEach((s) => console.log(`${s.name}: ${s.duration.toFixed(2)}s`));
 console.log(`Total raw speech duration: ${totalDuration.toFixed(2)}s (${Math.floor(totalDuration/60)}m ${Math.round(totalDuration%60)}s)`);

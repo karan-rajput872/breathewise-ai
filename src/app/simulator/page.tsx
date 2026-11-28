@@ -103,6 +103,7 @@ export default function SimulatorPage() {
                 type="range"
                 min="2"
                 max="50"
+                aria-label="One-way commute distance in kilometers"
                 value={distanceKm}
                 onChange={(e) => setDistanceKm(Number(e.target.value))}
                 className="accent-teal-400 w-full cursor-pointer"
@@ -118,6 +119,7 @@ export default function SimulatorPage() {
                 type="range"
                 min="5"
                 max="30"
+                aria-label="Commute travel days per month"
                 value={daysPerMonth}
                 onChange={(e) => setDaysPerMonth(Number(e.target.value))}
                 className="accent-teal-400 w-full cursor-pointer"
@@ -126,8 +128,9 @@ export default function SimulatorPage() {
 
             {/* Baseline Mode Selection */}
             <div>
-              <label className="text-slate-300 font-semibold block mb-1.5">Current Baseline Commute:</label>
+              <label htmlFor="baseline-commute-mode" className="text-slate-300 font-semibold block mb-1.5">Current Baseline Commute:</label>
               <select
+                id="baseline-commute-mode"
                 value={baselineMode}
                 onChange={(e) => setBaselineMode(e.target.value as keyof typeof EMISSION_FACTORS_G_CO2E_PER_KM)}
                 className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -141,8 +144,9 @@ export default function SimulatorPage() {
 
             {/* Alternative Mode Selection */}
             <div>
-              <label className="text-slate-300 font-semibold block mb-1.5">Alternative Sustainable Mode:</label>
+              <label htmlFor="alt-commute-mode" className="text-slate-300 font-semibold block mb-1.5">Alternative Sustainable Mode:</label>
               <select
+                id="alt-commute-mode"
                 value={altMode}
                 onChange={(e) => setAltMode(e.target.value as keyof typeof EMISSION_FACTORS_G_CO2E_PER_KM)}
                 className="w-full px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 focus:outline-none focus:border-teal-500"
@@ -172,6 +176,7 @@ export default function SimulatorPage() {
                   type="range"
                   min="70"
                   max="130"
+                  aria-label="Assumed fuel price in rupees per liter"
                   value={customFuelPrice}
                   onChange={(e) => setCustomFuelPrice(Number(e.target.value))}
                   className="accent-teal-400 flex-1 cursor-pointer"

@@ -136,6 +136,7 @@ export default function IndoorPage() {
                       min="8"
                       max="35"
                       step="1"
+                      aria-label="Room length"
                       value={lengthFt}
                       onChange={(e) => setLengthFt(Number(e.target.value))}
                       className="accent-emerald-400 w-full cursor-pointer"
@@ -145,6 +146,7 @@ export default function IndoorPage() {
                       min="8"
                       max="35"
                       step="1"
+                      aria-label="Room width"
                       value={widthFt}
                       onChange={(e) => setWidthFt(Number(e.target.value))}
                       className="accent-emerald-400 w-full cursor-pointer"
@@ -157,6 +159,7 @@ export default function IndoorPage() {
                       min="2.4"
                       max="10.5"
                       step="0.1"
+                      aria-label="Room length in meters"
                       value={lengthMeters}
                       onChange={(e) => setLengthFt(Math.round(Number(e.target.value) / 0.3048))}
                       className="accent-emerald-400 w-full cursor-pointer"
@@ -166,6 +169,7 @@ export default function IndoorPage() {
                       min="2.4"
                       max="10.5"
                       step="0.1"
+                      aria-label="Room width in meters"
                       value={widthMeters}
                       onChange={(e) => setWidthFt(Math.round(Number(e.target.value) / 0.3048))}
                       className="accent-emerald-400 w-full cursor-pointer"
@@ -193,6 +197,7 @@ export default function IndoorPage() {
                   min="8"
                   max="14"
                   step="0.5"
+                  aria-label="Ceiling height"
                   value={ceilingHeightFt}
                   onChange={(e) => setCeilingHeightFt(Number(e.target.value))}
                   className="accent-emerald-400 w-full cursor-pointer"
@@ -203,6 +208,7 @@ export default function IndoorPage() {
                   min="2.4"
                   max="4.2"
                   step="0.1"
+                  aria-label="Ceiling height in meters"
                   value={heightMeters}
                   onChange={(e) => setCeilingHeightFt(Math.round(Number(e.target.value) / 0.3048))}
                   className="accent-emerald-400 w-full cursor-pointer"
