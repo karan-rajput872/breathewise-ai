@@ -4,16 +4,18 @@ import React, { useRef, useEffect } from 'react';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
+import { isLocationSelected } from '../../lib/environmental-data/selectors';
 import { ChevronLeft, ChevronRight, Radio, CheckCircle2 } from 'lucide-react';
 
 export function StationSelector() {
-  const { aqiResult, selectLocation } = useAirData();
+  const { aqiResult, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const activeCardRef = useRef<HTMLButtonElement>(null);
 
   // Helper for AQI badge styling
-  const getBadgeStyle = (aqi: number) => {
+  const getBadgeStyle = (aqi: number | null | undefined) => {
+    if (aqi === null || aqi === undefined) return { bg: 'bg-slate-500/20', text: 'text-slate-400', border: 'border-slate-500/40', dot: 'bg-slate-400', label: '--' };
     if (aqi <= 50) return { bg: 'bg-emerald-500/20', text: 'text-emerald-400', border: 'border-emerald-500/40', dot: 'bg-emerald-400', label: 'Good' };
     if (aqi <= 100) return { bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/40', dot: 'bg-yellow-400', label: 'Sat.' };
     if (aqi <= 150) return { bg: 'bg-orange-500/20', text: 'text-orange-400', border: 'border-orange-500/40', dot: 'bg-orange-400', label: 'Mod.' };
@@ -91,14 +93,13 @@ export function StationSelector() {
         className="flex items-center gap-3 overflow-x-auto pb-2 pt-1 scroll-smooth scrollbar-thin scrollbar-thumb-slate-700 scrollbar-track-slate-900/50"
       >
         {GLOBAL_MONITORING_CITIES.map((city) => {
-          // Check if this station is currently selected
-          const isSelected =
-            profile.location.displayName.toLowerCase().includes(city.name.toLowerCase()) ||
-            (Math.abs(profile.location.latitude - city.latitude) < 0.05 &&
-              Math.abs(profile.location.longitude - city.longitude) < 0.05);
+          // Check if this station is currently selected using strict coordinate and name matching
+          const isSelected = isLocationSelected(city, profile.location);
 
-          const aqi = isSelected && aqiResult?.aqi ? aqiResult.aqi : city.aqi || 85;
-          const badge = getBadgeStyle(aqi);
+          const resolvedAqi = isSelected
+            ? (aqiResult?.aqi !== undefined && aqiResult?.aqi !== null ? aqiResult.aqi : null)
+            : (city.aqi ?? null);
+          const badge = getBadgeStyle(resolvedAqi);
           const isIndian = city.country.toLowerCase() === 'india';
 
           return (
@@ -138,7 +139,7 @@ export function StationSelector() {
               {/* AQI Score Row + Metric */}
               <div className="mt-2 flex items-center justify-between pt-2 border-t border-slate-800/80">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-base font-black text-white">{aqi}</span>
+                  <span className="text-base font-black text-white">{resolvedAqi !== null ? resolvedAqi : '--'}</span>
                   <span className="text-[10px] text-slate-400 font-mono">AQI</span>
                 </div>
                 <span
@@ -151,7 +152,9 @@ export function StationSelector() {
               {/* Data Provenance Footnote */}
               <div className="mt-1.5 flex items-center justify-between text-[9px] text-slate-400 font-mono">
                 <span className="truncate max-w-[95px]">
-                  {isIndian ? 'CPCB CAAQMS' : 'Reanalysis Grid'}
+                  {isSelected
+                    ? (isDemonstrationData ? 'Simulated Ref' : (isIndian ? 'CPCB CAAQMS' : 'Reanalysis Grid'))
+                    : 'Baseline Ref'}
                 </span>
                 <span>
                   {city.latitude.toFixed(1)}°, {city.longitude.toFixed(1)}°

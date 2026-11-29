@@ -3,8 +3,15 @@
 import React, { useEffect, useRef, useState, useMemo, useCallback } from 'react';
 import * as THREE from 'three';
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
+import { getCategoryFromAQI, getCategoryColor } from '../../lib/aqi/cpcb';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import {
+  getResolvedBadgeViewModel,
+  buildDynamicSelectedPin,
+  isLocationSelected,
+  isValidCoordinate,
+} from '../../lib/environmental-data/selectors';
 import {
   RotateCw,
   Compass,
@@ -189,8 +196,24 @@ function checkWebGLSupported(): boolean {
 
 export default function InteractiveEarth() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { selectLocation } = useAirData();
+  const { aqiResult, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
+
+  // Freshness tracking refs for animation loop
+  const profileRef = useRef(profile);
+  useEffect(() => {
+    profileRef.current = profile;
+  }, [profile]);
+
+  const aqiResultRef = useRef(aqiResult);
+  useEffect(() => {
+    aqiResultRef.current = aqiResult;
+  }, [aqiResult]);
+
+  const selectLocationRef = useRef(selectLocation);
+  useEffect(() => {
+    selectLocationRef.current = selectLocation;
+  }, [selectLocation]);
 
   const [projectedBadges, setProjectedBadges] = useState<ProjectedCityBadge[]>([]);
   const [showBorders, setShowBorders] = useState(true);
@@ -240,14 +263,17 @@ export default function InteractiveEarth() {
     return { lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)) };
   };
 
-  // Helper for AQI color classification
-  const getAqiColor = (aqi: number | undefined) => {
+  // Helper for AQI color classification aligned with statutory CPCB breakpoints
+  const getAqiColor = (aqi: number | undefined | null, explicitColor?: string) => {
+    if (explicitColor) {
+      const isDark = explicitColor.toLowerCase() === '#7f1d1d' || explicitColor.toLowerCase() === '#ef4444';
+      return { bg: explicitColor, border: '#ffffff', text: isDark ? '#ffffff' : '#020617' };
+    }
     if (aqi === undefined || aqi === null) return { bg: '#64748b', border: '#94a3b8', text: '#ffffff' };
-    if (aqi <= 50) return { bg: '#10b981', border: '#34d399', text: '#ffffff' };
-    if (aqi <= 100) return { bg: '#84cc16', border: '#a3e635', text: '#ffffff' };
-    if (aqi <= 200) return { bg: '#f59e0b', border: '#fbbf24', text: '#ffffff' };
-    if (aqi <= 300) return { bg: '#f97316', border: '#fb923c', text: '#ffffff' };
-    return { bg: '#ef4444', border: '#f87171', text: '#ffffff' };
+    const category = getCategoryFromAQI(aqi);
+    const color = getCategoryColor(category);
+    const isDark = category === 'Severe' || category === 'Very Poor' || category === 'Poor' || category === 'Good';
+    return { bg: color, border: category === 'Moderate' ? '#fbbf24' : '#ffffff', text: isDark ? '#ffffff' : '#020617' };
   };
 
   // Geographic focus transition without teardown
@@ -269,10 +295,19 @@ export default function InteractiveEarth() {
     }
   }, []);
 
+  const navigateToCoordinatesRef = useRef(navigateToCoordinates);
+  useEffect(() => {
+    navigateToCoordinatesRef.current = navigateToCoordinates;
+  }, [navigateToCoordinates]);
+
   // Synchronize when profile location changes externally
   useEffect(() => {
-    const lat = profile.location.latitude || 28.6139;
-    const lon = profile.location.longitude || 77.2090;
+    const lat = isValidCoordinate(profile.location.latitude, profile.location.longitude)
+      ? profile.location.latitude
+      : 28.6139;
+    const lon = isValidCoordinate(profile.location.latitude, profile.location.longitude)
+      ? profile.location.longitude
+      : 77.2090;
     navigateToCoordinates(lat, lon, 195, 'CITY');
   }, [profile.location.latitude, profile.location.longitude, navigateToCoordinates]);
 
@@ -509,16 +544,16 @@ export default function InteractiveEarth() {
           });
 
           if (closestCity && minDistance < 18) {
-            selectLocation({
+            selectLocationRef.current({
               name: (closestCity as GlobalCityPoint).name,
               country: (closestCity as GlobalCityPoint).country,
               latitude: (closestCity as GlobalCityPoint).latitude,
               longitude: (closestCity as GlobalCityPoint).longitude,
             });
-            navigateToCoordinates((closestCity as GlobalCityPoint).latitude, (closestCity as GlobalCityPoint).longitude, 190, 'CITY');
+            navigateToCoordinatesRef.current((closestCity as GlobalCityPoint).latitude, (closestCity as GlobalCityPoint).longitude, 190, 'CITY');
           } else {
             // General continental/surface focus
-            navigateToCoordinates(lat, lon, 210, 'COUNTRY');
+            navigateToCoordinatesRef.current(lat, lon, 210, 'COUNTRY');
           }
         }
       }
@@ -594,7 +629,25 @@ export default function InteractiveEarth() {
         const h = container.clientHeight || 580;
         const newBadges: ProjectedCityBadge[] = [];
 
-        GLOBAL_MONITORING_CITIES.forEach((city) => {
+        const currentProfile = profileRef.current;
+        const currentAqi = aqiResultRef.current;
+
+        const targetCities: GlobalCityPoint[] = [...GLOBAL_MONITORING_CITIES];
+
+        // Check if selected location from profile is among presets
+        const hasPresetMatch = targetCities.some(
+          (c) => isLocationSelected(c, currentProfile.location)
+        );
+
+        // If user selected a custom or searched location not in presets, add dynamic 3D marker
+        if (!hasPresetMatch && isValidCoordinate(currentProfile.location?.latitude, currentProfile.location?.longitude)) {
+          const dynamicPin = buildDynamicSelectedPin(currentProfile.location, currentAqi);
+          if (dynamicPin) {
+            targetCities.push(dynamicPin);
+          }
+        }
+
+        targetCities.forEach((city) => {
           const localPos = latLonToVector3(city.latitude, city.longitude, radius + 1.2);
           tempVec.copy(localPos);
           tempVec.applyMatrix4(globeGroup.matrixWorld);
@@ -664,7 +717,7 @@ export default function InteractiveEarth() {
       starsMaterial.dispose();
       renderer.dispose();
     };
-  }, [navigateToCoordinates, selectLocation, sunDirectionView, webglSupported]);
+  }, [sunDirectionView, webglSupported]);
 
   // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -749,18 +802,21 @@ export default function InteractiveEarth() {
       {/* ─── PINNED CIRCULAR BADGES OVER CITIES (OCCLUSION PROTECTED) ─── */}
       <div className="absolute inset-0 pointer-events-none z-20">
         {projectedBadges.map(({ city, x, y, scale }) => {
-          const isSelected =
-            profile.location.displayName.toLowerCase().includes(city.name.toLowerCase()) ||
-            (Math.abs(profile.location.latitude - city.latitude) < 0.2 && Math.abs(profile.location.longitude - city.longitude) < 0.2);
+          const badgeVM = getResolvedBadgeViewModel(
+            city,
+            profile.location,
+            aqiResult,
+            isDemonstrationData
+          );
 
-          const { bg, border, text } = getAqiColor(city.aqi);
+          const { bg, border, text } = getAqiColor(badgeVM.aqi, badgeVM.colorCode);
 
           return (
             <div
               key={city.id}
               role="button"
               tabIndex={0}
-              aria-label={`${city.name}, ${city.country}: AQI ${city.aqi}`}
+              aria-label={badgeVM.ariaLabel}
               style={{
                 transform: `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`,
                 transition: 'transform 0.08s ease-out',
@@ -768,30 +824,34 @@ export default function InteractiveEarth() {
               className="absolute top-0 left-0 pointer-events-auto cursor-pointer group focus:outline-none focus:ring-2 focus:ring-cyan-400 rounded-full"
               onClick={(e) => {
                 e.stopPropagation();
-                selectLocation({
-                  name: city.name,
-                  country: city.country,
-                  latitude: city.latitude,
-                  longitude: city.longitude,
-                });
-                navigateToCoordinates(city.latitude, city.longitude, 190, 'CITY');
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  e.stopPropagation();
+                if (city.id !== 'custom-selected-pin') {
                   selectLocation({
                     name: city.name,
                     country: city.country,
                     latitude: city.latitude,
                     longitude: city.longitude,
                   });
+                }
+                navigateToCoordinates(city.latitude, city.longitude, 190, 'CITY');
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (city.id !== 'custom-selected-pin') {
+                    selectLocation({
+                      name: city.name,
+                      country: city.country,
+                      latitude: city.latitude,
+                      longitude: city.longitude,
+                    });
+                  }
                   navigateToCoordinates(city.latitude, city.longitude, 190, 'CITY');
                 }
               }}
             >
               {/* Pulsing ring on selected city */}
-              {isSelected && (
+              {badgeVM.isSelected && (
                 <div
                   style={{ borderColor: bg }}
                   className="absolute -inset-2 rounded-full border-2 animate-ping opacity-75 pointer-events-none"
@@ -801,20 +861,18 @@ export default function InteractiveEarth() {
               {/* Numbered Circular Badge */}
               <div
                 style={{ backgroundColor: bg, borderColor: border, color: text }}
-                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[11px] sm:text-xs shadow-lg border-2 transition-transform group-hover:scale-125 ${
-                  isSelected ? 'ring-4 ring-cyan-400/40 scale-110' : ''
-                }`}
+                className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-black text-[11px] sm:text-xs shadow-lg border-2 transition-transform group-hover:scale-125 ${badgeVM.isSelected ? 'ring-4 ring-cyan-400/40 scale-110' : ''
+                  }`}
               >
-                {city.aqi}
+                {badgeVM.displayAqiText}
               </div>
 
               {/* City Label Popup on Hover or Selection */}
               <div
-                className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 px-2 py-0.5 rounded-md bg-slate-900/90 text-[10px] font-bold text-white whitespace-nowrap border border-slate-700/80 shadow-md backdrop-blur-sm pointer-events-none transition-opacity ${
-                  isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                }`}
+                className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-1.5 px-2 py-0.5 rounded-md bg-slate-900/90 text-[10px] font-bold text-white whitespace-nowrap border border-slate-700/80 shadow-md backdrop-blur-sm pointer-events-none transition-opacity ${badgeVM.isSelected ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                  }`}
               >
-                {city.name} ({city.countryCode})
+                {city.name} {city.countryCode ? `(${city.countryCode})` : ''}
               </div>
             </div>
           );

@@ -40,19 +40,19 @@ export function AtmosphericMoistureDashboard() {
     );
   }
 
-  const rh = weather.humidity ?? 50;
-  const dewPoint = weather.dewPoint ?? 15.0;
-  const temp = weather.temperature ?? 24;
-  const category = weather.humidityCategory || 'Moderate';
-  const explanation = weather.humidityComfortExplanation;
+  const rh = weather.humidity;
+  const dewPoint = weather.dewPoint;
+  const temp = weather.temperature;
+  const category = weather.humidityCategory || 'Unavailable';
+  const explanation = weather.humidityComfortExplanation || 'Thermodynamic telemetry unavailable.';
 
   // Derived Thermodynamic Variables
-  const absoluteHumidity = weather.absoluteHumidity ?? 12.5;
-  const vaporPressure = weather.vaporPressure ?? 14.2;
-  const saturationVaporPressure = weather.saturationVaporPressure ?? 29.8;
-  const wetBulbTemp = weather.wetBulbTemperature ?? 18.2;
-  const surfaceMargin = weather.surfaceThermalMargin ?? Number((temp - dewPoint).toFixed(1));
-  const condensationRisk = weather.condensationRisk ?? (surfaceMargin <= 1.5 ? 'Severe' : surfaceMargin <= 3 ? 'High' : surfaceMargin <= 6 ? 'Moderate' : 'Low');
+  const absoluteHumidity = weather.absoluteHumidity;
+  const vaporPressure = weather.vaporPressure;
+  const saturationVaporPressure = weather.saturationVaporPressure;
+  const wetBulbTemp = weather.wetBulbTemperature;
+  const surfaceMargin = weather.surfaceThermalMargin ?? (temp != null && dewPoint != null ? Number((temp - dewPoint).toFixed(1)) : null);
+  const condensationRisk = weather.condensationRisk ?? (surfaceMargin !== null ? (surfaceMargin <= 1.5 ? 'Severe' : surfaceMargin <= 3 ? 'High' : surfaceMargin <= 6 ? 'Moderate' : 'Low') : 'Unavailable');
 
   // Indoor Scenario Physics Calculation (Estimated Scenario)
   const roomVolumeM3 = roomAreaM2 * 2.8; // 2.8m standard ceiling height
@@ -60,22 +60,29 @@ export function AtmosphericMoistureDashboard() {
   const airChangesPerHour = ventilationMode === 'sealed' ? 0.35 : ventilationMode === 'cross' ? 2.5 : 5.0;
   // Estimated equilibrium indoor vapor addition (g/m³) = moistureProduction / (roomVolume * ACH)
   const indoorVaporAdditionGPerM3 = moistureProductionGramsPerHour / (roomVolumeM3 * airChangesPerHour);
-  const estimatedIndoorAH = Number((absoluteHumidity + indoorVaporAdditionGPerM3).toFixed(2));
+  const estimatedIndoorAH = absoluteHumidity != null ? Number((absoluteHumidity + indoorVaporAdditionGPerM3).toFixed(2)) : null;
   // Indoor estimated RH at 22°C standard indoor temperature:
   // e_indoor = (AH * 295.15) / 216.7 hPa; es_22C = 26.45 hPa
-  const estimatedIndoorVaporHPa = (estimatedIndoorAH * 295.15) / 216.7;
-  const estimatedIndoorRH = Math.min(95, Math.max(20, Math.round((estimatedIndoorVaporHPa / 26.45) * 100)));
+  const estimatedIndoorVaporHPa = estimatedIndoorAH !== null ? (estimatedIndoorAH * 295.15) / 216.7 : null;
+  const estimatedIndoorRH = estimatedIndoorVaporHPa !== null ? Math.min(95, Math.max(20, Math.round((estimatedIndoorVaporHPa / 26.45) * 100))) : null;
 
   // Filter hourly data for 24h or 48h
   const maxItems = forecastHorizon === '24h' ? 24 : 48;
   const chartData = hourly.slice(0, maxItems).map((item) => {
-    const timeLabel = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    let timeLabel = item.time;
+    try {
+      if (item.time && item.time !== 'Unavailable') {
+        timeLabel = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+      }
+    } catch {
+      timeLabel = 'N/A';
+    }
     return {
       time: timeLabel,
       humidity: item.humidity,
-      dewPoint: item.dewPoint ?? 15,
+      dewPoint: item.dewPoint,
       temperature: item.temperature,
-      absoluteHumidity: item.absoluteHumidity ?? 11.0,
+      absoluteHumidity: item.absoluteHumidity,
     };
   });
 
@@ -118,35 +125,50 @@ export function AtmosphericMoistureDashboard() {
         {/* Metric 1: Relative Humidity */}
         <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Rel. Humidity</span>
-          <div className="text-2xl sm:text-3xl font-black text-white">{rh}<span className="text-sm font-light text-cyan-400">%</span></div>
+          <div className="text-2xl sm:text-3xl font-black text-white">
+            {rh !== null ? rh : '--'}
+            {rh !== null && <span className="text-sm font-light text-cyan-400">%</span>}
+          </div>
           <span className="text-[10px] text-cyan-300 font-semibold">{category}</span>
         </div>
 
         {/* Metric 2: Dew Point */}
         <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Dew Point</span>
-          <div className="text-2xl sm:text-3xl font-black text-cyan-300">{dewPoint}<span className="text-sm font-light text-slate-400">°C</span></div>
+          <div className="text-2xl sm:text-3xl font-black text-cyan-300">
+            {dewPoint !== null ? dewPoint : '--'}
+            {dewPoint !== null && <span className="text-sm font-light text-slate-400">°C</span>}
+          </div>
           <span className="text-[10px] text-slate-400">Saturation Temp</span>
         </div>
 
         {/* Metric 3: Absolute Humidity */}
         <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Absolute Humidity</span>
-          <div className="text-2xl sm:text-3xl font-black text-emerald-400">{absoluteHumidity}<span className="text-xs font-light text-slate-400"> g/m³</span></div>
+          <div className="text-2xl sm:text-3xl font-black text-emerald-400">
+            {absoluteHumidity !== null ? absoluteHumidity : '--'}
+            {absoluteHumidity !== null && <span className="text-xs font-light text-slate-400"> g/m³</span>}
+          </div>
           <span className="text-[10px] text-slate-400">Water Mass/Volume</span>
         </div>
 
         {/* Metric 4: Actual Vapor Pressure */}
         <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Vapor Pressure</span>
-          <div className="text-2xl sm:text-3xl font-black text-amber-300">{vaporPressure}<span className="text-xs font-light text-slate-400"> hPa</span></div>
-          <span className="text-[10px] text-slate-400">Saturation: {saturationVaporPressure}</span>
+          <div className="text-2xl sm:text-3xl font-black text-amber-300">
+            {vaporPressure !== null ? vaporPressure : '--'}
+            {vaporPressure !== null && <span className="text-xs font-light text-slate-400"> hPa</span>}
+          </div>
+          <span className="text-[10px] text-slate-400">Saturation: {saturationVaporPressure !== null ? `${saturationVaporPressure} hPa` : '--'}</span>
         </div>
 
         {/* Metric 5: Wet-Bulb Temperature */}
         <div className="p-4 rounded-2xl bg-slate-900/70 border border-slate-800/90 text-center space-y-1">
           <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">Wet-Bulb Temp</span>
-          <div className="text-2xl sm:text-3xl font-black text-purple-300">{wetBulbTemp}<span className="text-sm font-light text-slate-400">°C</span></div>
+          <div className="text-2xl sm:text-3xl font-black text-purple-300">
+            {wetBulbTemp !== null ? wetBulbTemp : '--'}
+            {wetBulbTemp !== null && <span className="text-sm font-light text-slate-400">°C</span>}
+          </div>
           <span className="text-[10px] text-slate-400">Evaporative Limit</span>
         </div>
 
@@ -157,7 +179,7 @@ export function AtmosphericMoistureDashboard() {
             }`}>
             {condensationRisk}
           </div>
-          <span className="text-[10px] text-slate-400">Margin: {surfaceMargin}°C</span>
+          <span className="text-[10px] text-slate-400">Margin: {surfaceMargin !== null ? `${surfaceMargin}°C` : '--'}</span>
         </div>
       </div>
 
@@ -195,14 +217,15 @@ export function AtmosphericMoistureDashboard() {
                 strokeWidth="16"
                 strokeLinecap="round"
                 strokeDasharray={267}
-                strokeDashoffset={267 - (Math.min(100, Math.max(0, rh)) / 100) * 267}
+                strokeDashoffset={267 - (Math.min(100, Math.max(0, rh ?? 0)) / 100) * 267}
                 className="transition-all duration-1000 ease-out"
               />
             </svg>
 
             <div className="absolute bottom-2 flex flex-col items-center">
               <div className="text-5xl font-black text-white tracking-tighter">
-                {rh}<span className="text-2xl font-light text-cyan-400">%</span>
+                {rh !== null ? rh : '--'}
+                {rh !== null && <span className="text-2xl font-light text-cyan-400">%</span>}
               </div>
               <span className="mt-1 px-3 py-0.5 rounded-full text-xs font-bold border border-cyan-500/30 bg-cyan-500/10 text-cyan-300 uppercase tracking-wider">
                 {category}
@@ -235,13 +258,13 @@ export function AtmosphericMoistureDashboard() {
             </div>
 
             <p className="text-xs text-slate-300 leading-relaxed">
-              Warm atmospheric air expands exponentially in moisture capacity. When surface temperatures decline towards the dew point ({dewPoint}°C) overnight, relative humidity spikes toward 100%. This induces hygroscopic aerosol swelling—fine PM2.5 particulates absorb water vapor, quadrupling in optical mass and remaining suspended in stagnant inversion belts.
+              Warm atmospheric air expands exponentially in moisture capacity. When surface temperatures decline towards the dew point ({dewPoint !== null ? `${dewPoint}°C` : 'saturation point'}) overnight, relative humidity spikes toward 100%. This induces hygroscopic aerosol swelling—fine PM2.5 particulates absorb water vapor, quadrupling in optical mass and remaining suspended in stagnant inversion belts.
             </p>
 
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-[11px] text-slate-300 flex items-center gap-2.5">
               <Info className="w-4 h-4 text-cyan-400 shrink-0" />
               <span>
-                Surface Thermal Margin: <strong>{surfaceMargin}°C</strong>. When margin drops below 2.0°C, exterior building surfaces and uninsulated window glass induce active water condensation.
+                Surface Thermal Margin: <strong>{surfaceMargin !== null ? `${surfaceMargin}°C` : 'N/A'}</strong>. When margin drops below 2.0°C, exterior building surfaces and uninsulated window glass induce active water condensation.
               </span>
             </div>
           </div>
@@ -309,16 +332,22 @@ export function AtmosphericMoistureDashboard() {
             <div className="p-3 rounded-xl bg-slate-950/80 border border-slate-800/80 flex flex-wrap items-center justify-between gap-3 text-xs">
               <div>
                 <span className="text-slate-400 block text-[10px]">Predicted Equilibrium Indoor RH</span>
-                <span className="text-lg font-black text-cyan-300">{estimatedIndoorRH}%</span>
+                <span className="text-lg font-black text-cyan-300">
+                  {estimatedIndoorRH !== null ? `${estimatedIndoorRH}%` : '--'}
+                </span>
               </div>
               <div>
                 <span className="text-slate-400 block text-[10px]">Indoor Vapor Density</span>
-                <span className="text-base font-bold text-slate-200">{estimatedIndoorAH} g/m³</span>
+                <span className="text-base font-bold text-slate-200">
+                  {estimatedIndoorAH !== null ? `${estimatedIndoorAH} g/m³` : '--'}
+                </span>
               </div>
               <div className="text-right">
                 <span className="text-slate-400 block text-[10px]">Mold Spore Risk</span>
-                <span className={`font-bold ${estimatedIndoorRH > 65 ? 'text-amber-400' : 'text-emerald-400'}`}>
-                  {estimatedIndoorRH > 65 ? 'Elevated (Dehumidification Advised)' : 'Optimal (<65% RH)'}
+                <span className={`font-bold ${estimatedIndoorRH !== null ? (estimatedIndoorRH > 65 ? 'text-amber-400' : 'text-emerald-400') : 'text-slate-400'}`}>
+                  {estimatedIndoorRH !== null
+                    ? (estimatedIndoorRH > 65 ? 'Elevated (Dehumidification Advised)' : 'Optimal (<65% RH)')
+                    : 'Unavailable'}
                 </span>
               </div>
             </div>

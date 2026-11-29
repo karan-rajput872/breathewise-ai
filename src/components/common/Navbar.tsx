@@ -77,7 +77,7 @@ export function Navbar() {
       {isDemonstrationData && (
         <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-1.5 text-xs text-amber-200 flex items-center justify-center gap-2">
           <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span><strong>DEMONSTRATION DATA ACTIVE:</strong> Live atmospheric feeds unreachable. Calibrated model active for review.</span>
+          <span><strong>DEMONSTRATION DATA ACTIVE:</strong> Live atmospheric feeds unreachable. Synthetic illustrative demonstration model active for review.</span>
         </div>
       )}
 

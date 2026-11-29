@@ -15,13 +15,15 @@ export type DataSourceType =
   | 'VERIFIED_SENSOR'
   | 'ATMOSPHERIC_MODEL_GRID'
   | 'HISTORICAL_OBSERVATION'
-  | 'UNAVAILABLE';
+  | 'DEMONSTRATION'
+  | 'UNAVAILABLE'
+  | 'UNKNOWN';
 
 export type DataQualityStatus =
   | 'VERIFIED'
   | 'INDICATIVE'
   | 'ESTIMATED'
-  | 'CALIBRATED_FALLBACK';
+  | 'SYNTHETIC_DEMO';
 
 export type DataFreshnessStatus =
   | 'LIVE'
@@ -54,6 +56,9 @@ export interface AQICalculationResult {
   freshnessStatus: DataFreshnessStatus;
   dataTimestamp: string;
   calculatedAt: string;
+  observationTime?: string;
+  retrievalTime?: string;
+  canonicalLocationId?: string;
   healthStatement: string;
   cautionaryStatement: string;
   colorCode: string;
@@ -97,27 +102,27 @@ export type CondensationRiskLevel =
   | 'Severe';
 
 export interface WeatherData {
-  temperature: number;
-  apparentTemperature: number;
-  humidity: number; // Relative humidity percentage (0-100)
-  relativeHumidity?: number; // Alias for clarity
-  dewPoint?: number; // Dew point temperature in Celsius
-  absoluteHumidity?: number; // Absolute humidity in g/m³
-  vaporPressure?: number; // Actual water vapor pressure in hPa
-  saturationVaporPressure?: number; // Saturation vapor pressure in hPa
-  wetBulbTemperature?: number; // Wet-bulb temperature in °C (Stull formulation)
-  condensationRisk?: CondensationRiskLevel; // Condensation risk assessment
-  surfaceThermalMargin?: number; // Difference between ambient and dew point in °C
-  humidityCategory?: HumidityCategory;
-  humidityComfortExplanation?: string;
-  vaporPressureDeficit?: number; // Vapor pressure deficit in kPa
-  windSpeed: number;
-  windDirection: number;
-  precipitation: number;
-  weatherCode: number;
+  temperature: number | null;
+  apparentTemperature: number | null;
+  humidity: number | null; // Relative humidity percentage (0-100)
+  relativeHumidity?: number | null; // Alias for clarity
+  dewPoint?: number | null; // Dew point temperature in Celsius
+  absoluteHumidity?: number | null; // Absolute humidity in g/m³
+  vaporPressure?: number | null; // Actual water vapor pressure in hPa
+  saturationVaporPressure?: number | null; // Saturation vapor pressure in hPa
+  wetBulbTemperature?: number | null; // Wet-bulb temperature in °C (Stull formulation)
+  condensationRisk?: CondensationRiskLevel | null; // Condensation risk assessment
+  surfaceThermalMargin?: number | null; // Difference between ambient and dew point in °C
+  humidityCategory?: HumidityCategory | null;
+  humidityComfortExplanation?: string | null;
+  vaporPressureDeficit?: number | null; // Vapor pressure deficit in kPa
+  windSpeed: number | null;
+  windDirection: number | null;
+  precipitation: number | null;
+  weatherCode: number | null;
   conditionText: string;
-  isStagnantAir: boolean; // Wind < 1.5 m/s or < 5.4 km/h traps pollutants
-  ventilationIndex: 'Poor' | 'Moderate' | 'Good';
+  isStagnantAir: boolean | null; // Wind < 1.5 m/s or < 5.4 km/h traps pollutants
+  ventilationIndex: 'Poor' | 'Moderate' | 'Good' | 'Unavailable';
 }
 
 export interface HourlyForecastItem {
@@ -125,11 +130,13 @@ export interface HourlyForecastItem {
   cpcbAqi: number | null;
   pm2_5: number | null;
   pm10: number | null;
-  temperature: number;
-  windSpeed: number;
-  humidity: number;
-  relativeHumidity?: number;
-  dewPoint?: number;
-  absoluteHumidity?: number;
+  temperature: number | null;
+  windSpeed: number | null;
+  humidity: number | null;
+  relativeHumidity?: number | null;
+  dewPoint?: number | null;
+  absoluteHumidity?: number | null;
+  precipitation?: number | null;
+  weatherCode?: number | null;
   category: AQICategory;
 }

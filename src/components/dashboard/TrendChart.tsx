@@ -25,7 +25,14 @@ export function TrendChart() {
   }
 
   const chartData = hourly.map((item) => {
-    const timeLabel = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+    let timeLabel = item.time;
+    try {
+      if (item.time && item.time !== 'Unavailable') {
+        timeLabel = new Date(item.time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+      }
+    } catch {
+      timeLabel = 'N/A';
+    }
     return {
       time: timeLabel,
       pm25: item.pm2_5,

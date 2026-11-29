@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import { getResolvedMapMarkerViewModel } from '../../lib/environmental-data/selectors';
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
 import { POLLUTANT_LAYERS, PollutantLayerId } from '../../lib/gis/pollutantLayers';
 import { TILE_PROVIDERS, TileProvider } from '../../lib/gis/tileProviders';
@@ -28,8 +29,16 @@ const ClientMap = dynamic(() => import('../../components/map/LeafletAirMap'), {
 });
 
 export default function ExplorerPage() {
-  const { aqiResult, weather, selectLocation } = useAirData();
+  const { aqiResult, weather, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
+
+  const mapVM = useMemo(() => {
+    return getResolvedMapMarkerViewModel(
+      aqiResult,
+      profile.location,
+      isDemonstrationData
+    );
+  }, [aqiResult, profile.location, isDemonstrationData]);
 
   const [activePollutantView, setActivePollutantView] = useState<PollutantLayerId>('aqi');
   const [activeProviderId, setActiveProviderId] = useState<string>('esri_terrain');
@@ -109,11 +118,10 @@ export default function ExplorerPage() {
         {/* Left Column: Interactive Map, Layer Controls & Dynamic Legend */}
         <div
           ref={mapFrameRef}
-          className={`mission-panel hud-bracket rounded-3xl p-5 shadow-2xl space-y-4 transition-all ${
-            isFullscreen
-              ? 'fixed inset-4 z-50 overflow-hidden bg-slate-950 flex flex-col justify-between'
-              : 'lg:col-span-8'
-          }`}
+          className={`mission-panel hud-bracket rounded-3xl p-5 shadow-2xl space-y-4 transition-all ${isFullscreen
+            ? 'fixed inset-4 z-50 overflow-hidden bg-slate-950 flex flex-col justify-between'
+            : 'lg:col-span-8'
+            }`}
         >
           {/* Top Layer Control & Provider Toolbar */}
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs border-b border-cyan-500/20 pb-3">
@@ -127,11 +135,10 @@ export default function ExplorerPage() {
                 <button
                   key={layer}
                   onClick={() => setActivePollutantView(layer)}
-                  className={`px-2.5 py-1 rounded-lg uppercase font-bold text-[10px] transition-all ${
-                    activePollutantView === layer
-                      ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20'
-                      : 'bg-slate-800/90 text-slate-400 hover:text-white border border-slate-700'
-                  }`}
+                  className={`px-2.5 py-1 rounded-lg uppercase font-bold text-[10px] transition-all ${activePollutantView === layer
+                    ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20'
+                    : 'bg-slate-800/90 text-slate-400 hover:text-white border border-slate-700'
+                    }`}
                   title={POLLUTANT_LAYERS[layer].fullName}
                 >
                   {POLLUTANT_LAYERS[layer].label}
@@ -220,19 +227,18 @@ export default function ExplorerPage() {
 
           {/* Leaflet Map Frame */}
           <div
-            className={`rounded-2xl overflow-hidden border border-slate-800 shadow-inner relative bg-[#070d1e] ${
-              isFullscreen ? 'flex-1 min-h-[500px]' : 'h-[580px]'
-            }`}
+            className={`rounded-2xl overflow-hidden border border-slate-800 shadow-inner relative bg-[#070d1e] ${isFullscreen ? 'flex-1 min-h-[500px]' : 'h-[580px]'
+              }`}
           >
             <ClientMap
               lat={profile.location.latitude}
               lon={profile.location.longitude}
               cityName={profile.location.displayName}
               country={profile.location.country}
-              aqi={aqiResult?.aqi ?? 150}
-              category={aqiResult?.category ?? 'Moderate'}
-              color={aqiResult?.colorCode ?? '#F59E0B'}
-              dominant={aqiResult?.dominantPollutant ?? 'PM2.5'}
+              aqi={mapVM.aqi}
+              category={mapVM.category}
+              color={mapVM.colorCode}
+              dominant={aqiResult?.dominantPollutant ?? 'N/A'}
               activePollutantView={activePollutantView}
               subIndices={aqiResult?.subIndices}
               weather={weather || undefined}
@@ -319,11 +325,10 @@ export default function ExplorerPage() {
                       latitude: c.latitude,
                       longitude: c.longitude,
                     })}
-                    className={`w-full text-left p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${
-                      isSelected
-                        ? 'bg-cyan-500/20 border-cyan-400 text-white font-bold ring-1 ring-cyan-500/40 shadow-lg shadow-cyan-500/10'
-                        : 'bg-slate-950/60 border-slate-800/80 text-slate-300 hover:border-cyan-500/40 hover:bg-slate-900/60'
-                    }`}
+                    className={`w-full text-left p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${isSelected
+                      ? 'bg-cyan-500/20 border-cyan-400 text-white font-bold ring-1 ring-cyan-500/40 shadow-lg shadow-cyan-500/10'
+                      : 'bg-slate-950/60 border-slate-800/80 text-slate-300 hover:border-cyan-500/40 hover:bg-slate-900/60'
+                      }`}
                   >
                     <div>
                       <div className="flex items-center gap-1.5">

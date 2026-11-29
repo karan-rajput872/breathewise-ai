@@ -180,7 +180,8 @@ export const DEMONSTRATION_AIR_DATA = {
 export async function fetchLiveAirQuality(
   lat: number,
   lon: number,
-  locationName: string = 'Current Location'
+  locationName: string = 'Current Location',
+  signal?: AbortSignal
 ): Promise<{ aqiResult: AQICalculationResult; weather: WeatherData; hourly: HourlyForecastItem[]; isFallback: boolean }> {
   try {
     // 1. Fetch Air Quality from Open-Meteo
@@ -188,8 +189,8 @@ export async function fetchLiveAirQuality(
     const weatherUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,dew_point_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,wind_speed_10m&forecast_days=2&timezone=auto`;
 
     const [aqiRes, weatherRes] = await Promise.all([
-      fetch(aqiUrl, { next: { revalidate: 600 } }), // 10 min cache
-      fetch(weatherUrl, { next: { revalidate: 600 } }),
+      fetch(aqiUrl, { signal, next: { revalidate: 600 } }), // 10 min cache
+      fetch(weatherUrl, { signal, next: { revalidate: 600 } }),
     ]);
 
     if (!aqiRes.ok || !weatherRes.ok) {
@@ -223,27 +224,81 @@ export async function fetchLiveAirQuality(
       }
     );
 
-    const windSpeedKmH = currWeather.wind_speed_10m ?? 0;
-    const isStagnant = windSpeedKmH < 6.0; // below 6 km/h traps surface pollutants
+    // Attach Canonical Tracking Telemetry
+    cpcbResult.canonicalLocationId = `${lat.toFixed(4)},${lon.toFixed(4)}`;
+    cpcbResult.observationTime = currAqi.time || undefined;
+    cpcbResult.retrievalTime = new Date().toISOString();
 
-    const tempVal = Math.round(currWeather.temperature_2m ?? 25);
-    const humidityVal = Math.round(currWeather.relative_humidity_2m ?? 50);
-    const dewPointVal = currWeather.dew_point_2m !== undefined && currWeather.dew_point_2m !== null
-      ? Number(currWeather.dew_point_2m.toFixed(1))
-      : calculateDewPoint(tempVal, humidityVal);
+    const windSpeedKmH = currWeather.wind_speed_10m !== undefined && currWeather.wind_speed_10m !== null
+      ? Number(Number(currWeather.wind_speed_10m).toFixed(1))
+      : null;
+    const isStagnant = windSpeedKmH !== null ? windSpeedKmH < 6.0 : null;
 
-    const esVal = calculateSaturationVaporPressure(tempVal);
-    const eVal = calculateActualVaporPressure(tempVal, humidityVal);
-    const ahVal = calculateAbsoluteHumidity(tempVal, humidityVal);
-    const twVal = calculateWetBulbTemperature(tempVal, humidityVal);
-    const { risk: condensationRisk, margin: surfaceMargin } = calculateCondensationRisk(tempVal, dewPointVal);
+    const tempVal = currWeather.temperature_2m !== undefined && currWeather.temperature_2m !== null
+      ? Math.round(currWeather.temperature_2m)
+      : null;
+    const humidityVal = currWeather.relative_humidity_2m !== undefined && currWeather.relative_humidity_2m !== null
+      ? Math.round(currWeather.relative_humidity_2m)
+      : null;
 
-    const humCategory = getHumidityCategory(humidityVal);
-    const humExplanation = getHumidityComfortExplanation(humCategory, dewPointVal, tempVal);
+    let dewPointVal: number | null = null;
+    if (currWeather.dew_point_2m !== undefined && currWeather.dew_point_2m !== null) {
+      dewPointVal = Number(currWeather.dew_point_2m.toFixed(1));
+    } else if (tempVal !== null && humidityVal !== null) {
+      dewPointVal = calculateDewPoint(tempVal, humidityVal);
+    }
+
+    const apparentTempVal = currWeather.apparent_temperature !== undefined && currWeather.apparent_temperature !== null
+      ? Math.round(currWeather.apparent_temperature)
+      : null;
+
+    let esVal: number | null = null;
+    let eVal: number | null = null;
+    let ahVal: number | null = null;
+    let twVal: number | null = null;
+    let humCategory: HumidityCategory | null = null;
+    let humExplanation: string | null = null;
+    let condensationRisk: CondensationRiskLevel | null = null;
+    let surfaceMargin: number | null = null;
+
+    if (tempVal !== null) {
+      esVal = calculateSaturationVaporPressure(tempVal);
+    }
+
+    if (tempVal !== null && humidityVal !== null) {
+      eVal = calculateActualVaporPressure(tempVal, humidityVal);
+      ahVal = calculateAbsoluteHumidity(tempVal, humidityVal);
+      twVal = calculateWetBulbTemperature(tempVal, humidityVal);
+      humCategory = getHumidityCategory(humidityVal);
+      humExplanation = getHumidityComfortExplanation(humCategory, dewPointVal ?? 15, tempVal);
+    }
+
+    if (tempVal !== null && dewPointVal !== null) {
+      const cond = calculateCondensationRisk(tempVal, dewPointVal);
+      condensationRisk = cond.risk;
+      surfaceMargin = cond.margin;
+    }
+
+    const weatherCodeVal = currWeather.weather_code !== undefined && currWeather.weather_code !== null
+      ? currWeather.weather_code
+      : null;
+
+    const precipitationVal = currWeather.precipitation !== undefined && currWeather.precipitation !== null
+      ? currWeather.precipitation
+      : null;
+
+    const windDirectionVal = currWeather.wind_direction_10m !== undefined && currWeather.wind_direction_10m !== null
+      ? currWeather.wind_direction_10m
+      : null;
+
+    let ventilationIndex: 'Poor' | 'Moderate' | 'Good' | 'Unavailable' = 'Unavailable';
+    if (windSpeedKmH !== null) {
+      ventilationIndex = windSpeedKmH > 15 ? 'Good' : (windSpeedKmH > 7 ? 'Moderate' : 'Poor');
+    }
 
     const weatherData: WeatherData = {
       temperature: tempVal,
-      apparentTemperature: Math.round(currWeather.apparent_temperature ?? 25),
+      apparentTemperature: apparentTempVal,
       humidity: humidityVal,
       relativeHumidity: humidityVal,
       dewPoint: dewPointVal,
@@ -255,13 +310,13 @@ export async function fetchLiveAirQuality(
       surfaceThermalMargin: surfaceMargin,
       humidityCategory: humCategory,
       humidityComfortExplanation: humExplanation,
-      windSpeed: Number((windSpeedKmH).toFixed(1)),
-      windDirection: currWeather.wind_direction_10m ?? 0,
-      precipitation: currWeather.precipitation ?? 0,
-      weatherCode: currWeather.weather_code ?? 0,
-      conditionText: interpretWeatherCode(currWeather.weather_code, isStagnant),
+      windSpeed: windSpeedKmH,
+      windDirection: windDirectionVal,
+      precipitation: precipitationVal,
+      weatherCode: weatherCodeVal,
+      conditionText: interpretWeatherCode(weatherCodeVal),
       isStagnantAir: isStagnant,
-      ventilationIndex: windSpeedKmH > 15 ? 'Good' : (windSpeedKmH > 7 ? 'Moderate' : 'Poor'),
+      ventilationIndex,
     };
 
     // Parse hourly forecast (next 24-48 hours)
@@ -272,6 +327,8 @@ export async function fetchLiveAirQuality(
     const hourlyWind = weatherJson.hourly?.wind_speed_10m || [];
     const hourlyHumidity = weatherJson.hourly?.relative_humidity_2m || [];
     const hourlyDewPoint = weatherJson.hourly?.dew_point_2m || [];
+    const hourlyPrecip = weatherJson.hourly?.precipitation || [];
+    const hourlyWeatherCodes = weatherJson.hourly?.weather_code || [];
 
     const hourlyList: HourlyForecastItem[] = [];
     const maxHours = Math.min(48, Math.max(hourlyTimes.length, hourlyTemp.length));
@@ -281,24 +338,35 @@ export async function fetchLiveAirQuality(
       const pm10Val = hourlyPm10[i] ?? null;
       const dummyRes = calculateCPCBAQI({ pm2_5: pm25Val, pm10: pm10Val });
 
-      const tVal = Math.round(hourlyTemp[i] ?? 25);
-      const hVal = Math.round(hourlyHumidity[i] ?? 50);
-      const dpVal = hourlyDewPoint[i] !== undefined && hourlyDewPoint[i] !== null
-        ? Number(hourlyDewPoint[i].toFixed(1))
-        : calculateDewPoint(tVal, hVal);
-      const ahItem = calculateAbsoluteHumidity(tVal, hVal);
+      const tVal = hourlyTemp[i] !== undefined && hourlyTemp[i] !== null ? Math.round(hourlyTemp[i]) : null;
+      const hVal = hourlyHumidity[i] !== undefined && hourlyHumidity[i] !== null ? Math.round(hourlyHumidity[i]) : null;
+      const wVal = hourlyWind[i] !== undefined && hourlyWind[i] !== null ? Number(Number(hourlyWind[i]).toFixed(1)) : null;
+
+      let dpVal: number | null = null;
+      if (hourlyDewPoint[i] !== undefined && hourlyDewPoint[i] !== null) {
+        dpVal = Number(hourlyDewPoint[i].toFixed(1));
+      } else if (tVal !== null && hVal !== null) {
+        dpVal = calculateDewPoint(tVal, hVal);
+      }
+
+      const ahItem = (tVal !== null && hVal !== null) ? calculateAbsoluteHumidity(tVal, hVal) : null;
+      const timeVal = hourlyTimes[i] || 'Unavailable';
+      const precipVal = hourlyPrecip[i] !== undefined && hourlyPrecip[i] !== null ? Number(hourlyPrecip[i]) : null;
+      const codeVal = hourlyWeatherCodes[i] !== undefined && hourlyWeatherCodes[i] !== null ? Number(hourlyWeatherCodes[i]) : null;
 
       hourlyList.push({
-        time: hourlyTimes[i] || new Date(Date.now() + i * 3600000).toISOString(),
+        time: timeVal,
         cpcbAqi: dummyRes.aqi,
         pm2_5: pm25Val,
         pm10: pm10Val,
         temperature: tVal,
-        windSpeed: Number((hourlyWind[i] ?? 5).toFixed(1)),
+        windSpeed: wVal,
         humidity: hVal,
         relativeHumidity: hVal,
         dewPoint: dpVal,
         absoluteHumidity: ahItem,
+        precipitation: precipVal,
+        weatherCode: codeVal,
         category: dummyRes.category,
       });
     }
@@ -310,17 +378,29 @@ export async function fetchLiveAirQuality(
       isFallback: false,
     };
   } catch (error) {
-    console.warn('Live environmental API unavailable, activating calibrated DEMONSTRATION DATA:', error);
+    const isAbort =
+      signal?.aborted ||
+      (error instanceof DOMException && error.name === 'AbortError') ||
+      (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError'));
+
+    if (isAbort) {
+      throw error;
+    }
+
+    console.warn('Live environmental API unavailable, activating synthetic DEMONSTRATION DATA:', error);
     const fallbackResult = calculateCPCBAQI(
       DEMONSTRATION_AIR_DATA.current,
       {
-        dataSource: 'Demonstration Calibrated Model Grid',
-        sourceType: 'UNAVAILABLE',
-        qualityStatus: 'CALIBRATED_FALLBACK',
-        freshnessStatus: 'STALE',
+        dataSource: 'Synthetic Illustrative Demonstration Grid',
+        sourceType: 'DEMONSTRATION',
+        qualityStatus: 'SYNTHETIC_DEMO',
+        freshnessStatus: 'OFFLINE',
         isDemo: true,
       }
     );
+    fallbackResult.canonicalLocationId = undefined;
+    fallbackResult.observationTime = undefined;
+    fallbackResult.retrievalTime = new Date().toISOString();
     return {
       aqiResult: fallbackResult,
       weather: DEMONSTRATION_AIR_DATA.weather,
@@ -330,14 +410,20 @@ export async function fetchLiveAirQuality(
   }
 }
 
-function interpretWeatherCode(code: number | undefined, isStagnant: boolean): string {
-  if (code === undefined) return isStagnant ? 'Calm Haze' : 'Clear Air';
-  if (code === 0) return isStagnant ? 'Clear, Low Wind Smog Trap' : 'Clear Sky';
-  if (code >= 1 && code <= 3) return isStagnant ? 'Partly Cloudy & Stagnant Haze' : 'Partly Cloudy';
-  if (code >= 45 && code <= 48) return 'Dense Smog / Atmospheric Inversion Fog';
-  if (code >= 51 && code <= 67) return 'Rain / Scavenging Deposition Active';
-  if (code >= 80 && code <= 99) return 'Thunderstorms & High Dispersion Wind';
-  return 'Overcast Conditions';
+export function interpretWeatherCode(code: number | null | undefined): string {
+  if (code === null || code === undefined) return 'Condition Unavailable';
+  if (code === 0) return 'Clear Sky';
+  if (code === 1) return 'Mainly Clear';
+  if (code === 2) return 'Partly Cloudy';
+  if (code === 3) return 'Overcast';
+  if (code >= 45 && code <= 48) return 'Fog / Depositing Rime Fog';
+  if (code >= 51 && code <= 57) return 'Drizzle';
+  if (code >= 61 && code <= 67) return 'Rain';
+  if (code >= 71 && code <= 77) return 'Snow Fall';
+  if (code >= 80 && code <= 82) return 'Rain Showers';
+  if (code >= 85 && code <= 86) return 'Snow Showers';
+  if (code >= 95 && code <= 99) return 'Thunderstorm';
+  return 'Condition Unavailable';
 }
 
 export function generateDemonstrationHourly(): HourlyForecastItem[] {

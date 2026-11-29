@@ -1,7 +1,8 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useAirData } from '../../lib/context/AirDataContext';
+import { getResolvedTableViewModel } from '../../lib/environmental-data/selectors';
 import { getCategoryColor } from '../../lib/aqi/cpcb';
 import { Info } from 'lucide-react';
 
@@ -25,7 +26,11 @@ function getContrastTextColor(category?: string | null): string {
 }
 
 export function PollutantGrid() {
-  const { aqiResult, isLoading } = useAirData();
+  const { aqiResult, isLoading, isDemonstrationData } = useAirData();
+
+  const tableVM = useMemo(() => {
+    return getResolvedTableViewModel(aqiResult, isDemonstrationData);
+  }, [aqiResult, isDemonstrationData]);
 
   if (isLoading || !aqiResult) {
     return null;
@@ -53,7 +58,7 @@ export function PollutantGrid() {
         </div>
         <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
           <Info className="w-3.5 h-3.5 text-teal-400" />
-          <span>Dominant sub-index sets composite AQI</span>
+          <span>Composite AQI: <strong className="text-white">{tableVM.displayAqiText}</strong> • {tableVM.category}</span>
         </div>
       </div>
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ShieldAlert,
   Wind,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import { getResolvedHeroViewModel } from '../../lib/environmental-data/selectors';
 import { formatTime } from '../../lib/utils/cn';
 
 function getContrastTextColor(category?: string | null): string {
@@ -27,6 +28,10 @@ export function AirOverview() {
   const { aqiResult, weather, isLoading, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
 
+  const heroVM = useMemo(() => {
+    return getResolvedHeroViewModel(aqiResult, weather, profile.location, isDemonstrationData);
+  }, [aqiResult, weather, profile.location, isDemonstrationData]);
+
   if (isLoading || !aqiResult) {
     return (
       <div className="w-full h-72 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse flex items-center justify-center text-slate-500 text-sm">
@@ -36,10 +41,10 @@ export function AirOverview() {
     );
   }
 
-  const aqi = aqiResult.aqi ?? 0;
-  const category = aqiResult.category;
-  const dominant = aqiResult.dominantPollutant;
-  const color = aqiResult.colorCode;
+  const aqi = heroVM.aqi;
+  const category = heroVM.category;
+  const dominant = heroVM.dominantPollutant;
+  const color = heroVM.colorCode;
 
   return (
     <div className="mission-panel-glow hud-bracket relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
@@ -81,7 +86,7 @@ export function AirOverview() {
               className="text-6xl sm:text-7xl font-black tracking-tighter"
               style={{ color }}
             >
-              {aqi}
+              {aqi !== null ? aqi : '--'}
             </div>
             <div className="space-y-1">
               <span
@@ -91,7 +96,7 @@ export function AirOverview() {
                 {category}
               </span>
               <p className="text-xs text-slate-300 font-medium">
-                Dominant: <strong className="text-white">{dominant || 'PM2.5'}</strong>
+                Dominant: <strong className="text-white">{dominant || 'N/A'}</strong>
               </p>
             </div>
           </div>
@@ -150,8 +155,12 @@ export function AirOverview() {
                   <Thermometer className="w-3.5 h-3.5 text-rose-400" />
                   <span>Temperature</span>
                 </div>
-                <div className="text-lg font-bold text-white">{weather.temperature}°C</div>
-                <div className="text-[10px] text-slate-400">Feels {weather.apparentTemperature}°C</div>
+                <div className="text-lg font-bold text-white">
+                  {weather.temperature !== null ? `${weather.temperature}°C` : '--'}
+                </div>
+                <div className="text-[10px] text-slate-400">
+                  {weather.apparentTemperature !== null ? `Feels ${weather.apparentTemperature}°C` : 'Feels --'}
+                </div>
               </div>
 
               <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-center space-y-1">
@@ -160,10 +169,13 @@ export function AirOverview() {
                   <span>Humidity & Dew</span>
                 </div>
                 <div className="text-lg font-bold text-white">
-                  {weather.humidity}% <span className="text-xs font-mono text-cyan-300">({weather.dewPoint}°C)</span>
+                  {weather.humidity !== null ? `${weather.humidity}%` : '--'}
+                  {weather.dewPoint !== null && (
+                    <span className="text-xs font-mono text-cyan-300 ml-1">({weather.dewPoint}°C)</span>
+                  )}
                 </div>
                 <div className="text-[10px] text-slate-400">
-                  {weather.humidityCategory} Comfort
+                  {weather.humidityCategory ? `${weather.humidityCategory} Comfort` : 'Unavailable'}
                 </div>
               </div>
 
@@ -172,9 +184,11 @@ export function AirOverview() {
                   <Wind className="w-3.5 h-3.5 text-teal-400" />
                   <span>Wind Speed</span>
                 </div>
-                <div className="text-lg font-bold text-white">{weather.windSpeed} km/h</div>
+                <div className="text-lg font-bold text-white">
+                  {weather.windSpeed !== null ? `${weather.windSpeed} km/h` : '--'}
+                </div>
                 <div className="text-[10px] font-medium" style={{ color: weather.isStagnantAir ? '#F87171' : '#34D399' }}>
-                  {weather.isStagnantAir ? 'Stagnant (Trap)' : 'Dispersive'}
+                  {weather.isStagnantAir !== null ? (weather.isStagnantAir ? 'Stagnant (Trap)' : 'Dispersive') : 'Unavailable'}
                 </div>
               </div>
 
@@ -183,7 +197,7 @@ export function AirOverview() {
                   <Compass className="w-3.5 h-3.5 text-amber-400" />
                   <span>Ventilation</span>
                 </div>
-                <div className="text-lg font-bold text-teal-300">{weather.ventilationIndex}</div>
+                <div className="text-lg font-bold text-teal-300">{weather.ventilationIndex || 'Unavailable'}</div>
                 <div className="text-[10px] text-slate-400">Outdoor Refresh</div>
               </div>
             </div>
