@@ -378,6 +378,15 @@ export async function fetchLiveAirQuality(
       isFallback: false,
     };
   } catch (error) {
+    const isAbort =
+      signal?.aborted ||
+      (error instanceof DOMException && error.name === 'AbortError') ||
+      (error instanceof Error && (error.name === 'AbortError' || error.name === 'CanceledError'));
+
+    if (isAbort) {
+      throw error;
+    }
+
     console.warn('Live environmental API unavailable, activating synthetic DEMONSTRATION DATA:', error);
     const fallbackResult = calculateCPCBAQI(
       DEMONSTRATION_AIR_DATA.current,

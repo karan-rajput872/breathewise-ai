@@ -30,16 +30,16 @@ export interface GlobeBadgeViewModel {
   isDemo: boolean;
   isMissingData: boolean;
   provenanceText: string;
-  sourceType?: DataSourceType;
-  qualityStatus?: DataQualityStatus;
-  observationTime?: string;
-  canonicalLocationId?: string;
+  sourceType?: DataSourceType | null;
+  qualityStatus?: DataQualityStatus | null;
+  observationTime?: string | null;
+  canonicalLocationId?: string | null;
   ariaLabel: string;
 }
 
 export interface HeroCardViewModel {
   locationName: string;
-  canonicalLocationId?: string;
+  canonicalLocationId?: string | null;
   aqi: number | null;
   displayAqiText: string;
   unit: string;
@@ -49,16 +49,17 @@ export interface HeroCardViewModel {
   provenanceText: string;
   isDemo: boolean;
   isMissingData: boolean;
-  sourceType: DataSourceType;
-  qualityStatus?: DataQualityStatus;
-  observationTime?: string;
+  sourceType?: DataSourceType | null;
+  qualityStatus?: DataQualityStatus | null;
+  observationTime?: string | null;
   retrievalTime?: string;
 }
 
 export interface TableViewModel {
   locationName?: string;
-  canonicalLocationId?: string;
+  canonicalLocationId?: string | null;
   compositeAqi: number | null;
+  aqi?: number | null;
   displayAqiText: string;
   unit: string;
   category: string;
@@ -68,14 +69,14 @@ export interface TableViewModel {
   isSufficientData: boolean;
   isDemo: boolean;
   isMissingData: boolean;
-  sourceType?: DataSourceType;
-  qualityStatus?: DataQualityStatus;
-  observationTime?: string;
+  sourceType?: DataSourceType | null;
+  qualityStatus?: DataQualityStatus | null;
+  observationTime?: string | null;
 }
 
 export interface MapMarkerViewModel {
   locationName?: string;
-  canonicalLocationId?: string;
+  canonicalLocationId?: string | null;
   aqi: number | null;
   displayAqiText: string;
   unit: string;
@@ -85,9 +86,9 @@ export interface MapMarkerViewModel {
   isSelected: boolean;
   isDemo: boolean;
   isMissingData: boolean;
-  sourceType?: DataSourceType;
-  qualityStatus?: DataQualityStatus;
-  observationTime?: string;
+  sourceType?: DataSourceType | null;
+  qualityStatus?: DataQualityStatus | null;
+  observationTime?: string | null;
 }
 
 export interface ConsistencyCheckResult {
@@ -329,7 +330,10 @@ export function getResolvedBadgeViewModel(
     ariaLabel += `Reference Baseline AQI ${displayAqiText}`;
   }
 
-  const resolvedSourceType = resolvedAqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : 'UNAVAILABLE');
+  const resolvedSourceType = resolvedAqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : null);
+  const resolvedQualityStatus = resolvedAqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : null);
+  const resolvedObsTime = resolvedAqiResult?.observationTime ?? null;
+  const resolvedLocId = resolvedAqiResult?.canonicalLocationId ?? null;
 
   return {
     cityId: city.id,
@@ -349,9 +353,9 @@ export function getResolvedBadgeViewModel(
     isMissingData: aqi === null,
     provenanceText,
     sourceType: resolvedSourceType,
-    qualityStatus: resolvedAqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : undefined),
-    observationTime: resolvedAqiResult?.observationTime,
-    canonicalLocationId: resolvedAqiResult?.canonicalLocationId,
+    qualityStatus: resolvedQualityStatus,
+    observationTime: resolvedObsTime,
+    canonicalLocationId: resolvedLocId,
     ariaLabel,
   };
 }
@@ -383,15 +387,19 @@ export function getResolvedHeroViewModel(
 
   const aqi = aqiResult?.aqi ?? null;
   const displayAqiText = aqi !== null ? String(aqi) : '--';
-  const category = aqiResult?.category ?? (isDemo ? 'Demonstration' : 'Synchronizing...');
+  const category = aqiResult?.category ?? (isDemo ? 'Demonstration Reference' : (aqi !== null ? getCategoryFromAQI(aqi) : 'Insufficient Data'));
   const colorCode =
     aqiResult?.colorCode ?? (aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B');
   const dominantPollutant = aqiResult?.dominantPollutant ?? 'N/A';
   const provenanceText = formatDataProvenance(aqiResult, isDemo);
+  const resolvedSourceType = aqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : null);
+  const resolvedQualityStatus = aqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : null);
+  const resolvedObsTime = aqiResult?.observationTime ?? null;
+  const resolvedLocId = aqiResult?.canonicalLocationId ?? null;
 
   return {
     locationName,
-    canonicalLocationId: aqiResult?.canonicalLocationId,
+    canonicalLocationId: resolvedLocId,
     aqi,
     displayAqiText,
     unit: 'CPCB AQI Index',
@@ -401,9 +409,9 @@ export function getResolvedHeroViewModel(
     provenanceText,
     isDemo: isDemo || Boolean(aqiResult?.isDemonstrationData),
     isMissingData: aqi === null,
-    sourceType: aqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : 'UNAVAILABLE'),
-    qualityStatus: aqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : undefined),
-    observationTime: aqiResult?.observationTime,
+    sourceType: resolvedSourceType,
+    qualityStatus: resolvedQualityStatus,
+    observationTime: resolvedObsTime,
     retrievalTime: aqiResult?.retrievalTime,
   };
 }
@@ -430,13 +438,19 @@ export function getResolvedTableViewModel(
   }
 
   const aqi = aqiResult?.aqi ?? null;
+  const resolvedSourceType = aqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : null);
+  const resolvedQualityStatus = aqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : null);
+  const resolvedObsTime = aqiResult?.observationTime ?? null;
+  const resolvedLocId = aqiResult?.canonicalLocationId ?? null;
+
   return {
     locationName: aqiResult?.stationOrGridName,
-    canonicalLocationId: aqiResult?.canonicalLocationId,
+    canonicalLocationId: resolvedLocId,
     compositeAqi: aqi,
+    aqi,
     displayAqiText: aqi !== null ? String(aqi) : '--',
     unit: 'CPCB AQI Index',
-    category: aqiResult?.category ?? 'Insufficient Data',
+    category: aqiResult?.category ?? (isDemo ? 'Demonstration Reference' : (aqi !== null ? getCategoryFromAQI(aqi) : 'Insufficient Data')),
     colorCode:
       aqiResult?.colorCode ?? (aqi !== null ? getCategoryColor(getCategoryFromAQI(aqi)) : '#64748B'),
     dominantPollutant: aqiResult?.dominantPollutant ?? null,
@@ -444,9 +458,9 @@ export function getResolvedTableViewModel(
     isSufficientData: Boolean(aqiResult?.dataCompleteness?.hasSufficientDataForStandard),
     isDemo: isDemo || Boolean(aqiResult?.isDemonstrationData),
     isMissingData: aqi === null,
-    sourceType: aqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : 'UNAVAILABLE'),
-    qualityStatus: aqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : undefined),
-    observationTime: aqiResult?.observationTime,
+    sourceType: resolvedSourceType,
+    qualityStatus: resolvedQualityStatus,
+    observationTime: resolvedObsTime,
   };
 }
 
@@ -464,7 +478,7 @@ export interface MapMarkerSelectorParams {
  * (cpcbResult, profileLoc, isDemo) OR (city, profileLoc, aqiResult, isDemo).
  */
 export function getResolvedMapMarkerViewModel(
-  firstArg: GlobalCityPoint | MapMarkerSelectorParams | AQICalculationResult,
+  firstArg: GlobalCityPoint | MapMarkerSelectorParams | AQICalculationResult | null | undefined,
   secondArg?: LocationIdentity | null,
   thirdArg?: AQICalculationResult | boolean | null,
   fourthArg?: boolean
@@ -474,16 +488,16 @@ export function getResolvedMapMarkerViewModel(
   let aqiResult: AQICalculationResult | null | undefined;
   let isDemo = false;
 
-  if ('city' in firstArg) {
+  if (firstArg && 'city' in firstArg) {
     // Object parameters
     const params = firstArg as MapMarkerSelectorParams;
     city = params.city;
     profileLoc = params.profileLoc;
     aqiResult = params.aqiResult;
     isDemo = params.isDemo ?? false;
-  } else if ('standardDisplayName' in firstArg || 'subIndices' in firstArg) {
+  } else if (!firstArg || 'standardDisplayName' in firstArg || 'subIndices' in firstArg || ('aqi' in firstArg && !('id' in firstArg))) {
     // Positional: (cpcbResult, profileLoc, isDemo)
-    aqiResult = firstArg as AQICalculationResult;
+    aqiResult = firstArg as AQICalculationResult | null | undefined;
     profileLoc = secondArg;
     isDemo = typeof thirdArg === 'boolean' ? thirdArg : false;
     city = {
@@ -551,112 +565,155 @@ export function buildDynamicSelectedPin(
  * Checks AQI, Category, Color, Unit, Provenance, Demo State, Missing-Data State,
  * Canonical Location ID, Data-Quality Status, Source Type, and Observation Timestamp.
  */
+function checkDimension<T>(
+  dimensionName: string,
+  views: { Globe: T; Hero: T; Table: T; Map: T },
+  compareFn: (a: T, b: T) => boolean = (a, b) => a === b
+): string[] {
+  const discrepancies: string[] = [];
+  const entries: [string, T][] = [
+    ['Globe', views.Globe],
+    ['Hero', views.Hero],
+    ['Table', views.Table],
+    ['Map', views.Map],
+  ];
+
+  for (let i = 0; i < entries.length - 1; i++) {
+    const [nameA, valA] = entries[i];
+    const [nameB, valB] = entries[i + 1];
+    if (!compareFn(valA, valB)) {
+      discrepancies.push(
+        `${dimensionName} mismatch between ${nameA} (${JSON.stringify(valA)}) and ${nameB} (${JSON.stringify(valB)})`
+      );
+    }
+  }
+  return discrepancies;
+}
+
+/**
+ * Authoritative Cross-Component Data Consistency Assertion:
+ * Verifies strict equality between 3D Globe, Hero Card, Pollutant Table, and GIS Map.
+ * Checks all 12 contractual dimensions across all four view models:
+ * 1. Numeric AQI
+ * 2. Displayed AQI text
+ * 3. Location identity (canonicalLocationId)
+ * 4. Category
+ * 5. Color code
+ * 6. Unit
+ * 7. Source type
+ * 8. Provenance text
+ * 9. Observation timestamp
+ * 10. Data-quality status
+ * 11. Demonstration state
+ * 12. Missing-data state
+ */
 export function verifyCrossComponentConsistency(
   globeVM: GlobeBadgeViewModel,
   heroVM: HeroCardViewModel,
   tableVM: TableViewModel,
   mapVM: MapMarkerViewModel
 ): ConsistencyCheckResult {
-  const discrepancies: string[] = [];
+  const discrepancies: string[] = [
+    // 1. Numeric AQI Value
+    ...checkDimension('AQI', {
+      Globe: globeVM.aqi,
+      Hero: heroVM.aqi,
+      Table: tableVM.compositeAqi ?? tableVM.aqi ?? null,
+      Map: mapVM.aqi,
+    }),
 
-  // 1. Numeric AQI Value Invariance
-  if (globeVM.aqi !== heroVM.aqi) {
-    discrepancies.push(`AQI mismatch between Globe (${globeVM.aqi}) and Hero (${heroVM.aqi})`);
-  }
-  if (heroVM.aqi !== tableVM.compositeAqi) {
-    discrepancies.push(`AQI mismatch between Hero (${heroVM.aqi}) and Table (${tableVM.compositeAqi})`);
-  }
-  if (tableVM.compositeAqi !== mapVM.aqi) {
-    discrepancies.push(`AQI mismatch between Table (${tableVM.compositeAqi}) and Map (${mapVM.aqi})`);
-  }
+    // 2. Displayed AQI Text
+    ...checkDimension('Display text', {
+      Globe: globeVM.displayAqiText,
+      Hero: heroVM.displayAqiText,
+      Table: tableVM.displayAqiText,
+      Map: mapVM.displayAqiText,
+    }),
 
-  // 2. Formatted String Invariance
-  if (globeVM.displayAqiText !== heroVM.displayAqiText) {
-    discrepancies.push(`Display text mismatch between Globe (${globeVM.displayAqiText}) and Hero (${heroVM.displayAqiText})`);
-  }
-  if (heroVM.displayAqiText !== tableVM.displayAqiText) {
-    discrepancies.push(`Display text mismatch between Hero (${heroVM.displayAqiText}) and Table (${tableVM.displayAqiText})`);
-  }
+    // 3. Location Identity (canonicalLocationId)
+    ...checkDimension('Location identity', {
+      Globe: globeVM.canonicalLocationId ?? null,
+      Hero: heroVM.canonicalLocationId ?? null,
+      Table: tableVM.canonicalLocationId ?? null,
+      Map: mapVM.canonicalLocationId ?? null,
+    }),
 
-  // 3. Category Level Invariance
-  if (globeVM.category !== heroVM.category) {
-    discrepancies.push(`Category mismatch between Globe ("${globeVM.category}") and Hero ("${heroVM.category}")`);
-  }
-  if (heroVM.category !== tableVM.category) {
-    discrepancies.push(`Category mismatch between Hero ("${heroVM.category}") and Table ("${tableVM.category}")`);
-  }
-  if (tableVM.category !== mapVM.category) {
-    discrepancies.push(`Category mismatch between Table ("${tableVM.category}") and Map ("${mapVM.category}")`);
-  }
+    // 4. Category Level
+    ...checkDimension('Category', {
+      Globe: globeVM.category,
+      Hero: heroVM.category,
+      Table: tableVM.category,
+      Map: mapVM.category,
+    }),
 
-  // 4. Color Code Representation Invariance
-  if (globeVM.colorCode.toLowerCase() !== heroVM.colorCode.toLowerCase()) {
-    discrepancies.push(`Color code mismatch between Globe (${globeVM.colorCode}) and Hero (${heroVM.colorCode})`);
-  }
-  if (heroVM.colorCode.toLowerCase() !== tableVM.colorCode.toLowerCase()) {
-    discrepancies.push(`Color code mismatch between Hero (${heroVM.colorCode}) and Table (${tableVM.colorCode})`);
-  }
-  if (tableVM.colorCode.toLowerCase() !== mapVM.colorCode.toLowerCase()) {
-    discrepancies.push(`Color code mismatch between Table (${tableVM.colorCode}) and Map (${mapVM.colorCode})`);
-  }
+    // 5. Color Code
+    ...checkDimension(
+      'Color code',
+      {
+        Globe: globeVM.colorCode,
+        Hero: heroVM.colorCode,
+        Table: tableVM.colorCode,
+        Map: mapVM.colorCode,
+      },
+      (a, b) => (a || '').toLowerCase() === (b || '').toLowerCase()
+    ),
 
-  // 5. Unit Invariance
-  if (globeVM.unit && heroVM.unit && globeVM.unit !== heroVM.unit) {
-    discrepancies.push(`Unit mismatch between Globe (${globeVM.unit}) and Hero (${heroVM.unit})`);
-  }
-  if (heroVM.unit && tableVM.unit && heroVM.unit !== tableVM.unit) {
-    discrepancies.push(`Unit mismatch between Hero (${heroVM.unit}) and Table (${tableVM.unit})`);
-  }
+    // 6. Unit
+    ...checkDimension('Unit', {
+      Globe: globeVM.unit,
+      Hero: heroVM.unit,
+      Table: tableVM.unit,
+      Map: mapVM.unit,
+    }),
 
-  // 6. Provenance Text Invariance
-  if (globeVM.provenanceText && heroVM.provenanceText && globeVM.provenanceText !== heroVM.provenanceText) {
-    discrepancies.push(`Provenance mismatch between Globe ("${globeVM.provenanceText}") and Hero ("${heroVM.provenanceText}")`);
-  }
-  if (heroVM.provenanceText && tableVM.provenanceText && heroVM.provenanceText !== tableVM.provenanceText) {
-    discrepancies.push(`Provenance mismatch between Hero ("${heroVM.provenanceText}") and Table ("${tableVM.provenanceText}")`);
-  }
+    // 7. Source Type
+    ...checkDimension('Source type', {
+      Globe: globeVM.sourceType ?? null,
+      Hero: heroVM.sourceType ?? null,
+      Table: tableVM.sourceType ?? null,
+      Map: mapVM.sourceType ?? null,
+    }),
 
-  // 7. Demonstration State Invariance
-  if (globeVM.isDemo !== heroVM.isDemo) {
-    discrepancies.push(`Demo mode divergence between Globe (${globeVM.isDemo}) and Hero (${heroVM.isDemo})`);
-  }
-  if (heroVM.isDemo !== mapVM.isDemo) {
-    discrepancies.push(`Demo mode divergence between Hero (${heroVM.isDemo}) and Map (${mapVM.isDemo})`);
-  }
+    // 8. Provenance Text
+    ...checkDimension('Provenance text', {
+      Globe: globeVM.provenanceText,
+      Hero: heroVM.provenanceText,
+      Table: tableVM.provenanceText,
+      Map: mapVM.provenanceText,
+    }),
 
-  // 8. Missing-Data Status Invariance
-  if (globeVM.isMissingData !== heroVM.isMissingData) {
-    discrepancies.push(`Missing data status mismatch between Globe and Hero`);
-  }
-  if (heroVM.isMissingData !== tableVM.isMissingData) {
-    discrepancies.push(`Missing data status mismatch between Hero and Table`);
-  }
+    // 9. Observation Timestamp
+    ...checkDimension('Observation time', {
+      Globe: globeVM.observationTime ?? null,
+      Hero: heroVM.observationTime ?? null,
+      Table: tableVM.observationTime ?? null,
+      Map: mapVM.observationTime ?? null,
+    }),
 
-  // 9. Canonical Location ID Invariance (when both are populated)
-  if (globeVM.canonicalLocationId && heroVM.canonicalLocationId && globeVM.canonicalLocationId !== heroVM.canonicalLocationId) {
-    discrepancies.push(`Location identity mismatch between Globe (${globeVM.canonicalLocationId}) and Hero (${heroVM.canonicalLocationId})`);
-  }
-  if (heroVM.canonicalLocationId && tableVM.canonicalLocationId && heroVM.canonicalLocationId !== tableVM.canonicalLocationId) {
-    discrepancies.push(`Location identity mismatch between Hero (${heroVM.canonicalLocationId}) and Table (${tableVM.canonicalLocationId})`);
-  }
+    // 10. Data-Quality Status
+    ...checkDimension('Data quality status', {
+      Globe: globeVM.qualityStatus ?? null,
+      Hero: heroVM.qualityStatus ?? null,
+      Table: tableVM.qualityStatus ?? null,
+      Map: mapVM.qualityStatus ?? null,
+    }),
 
-  // 10. Data-Quality Status Invariance (when populated)
-  if (globeVM.qualityStatus && heroVM.qualityStatus && globeVM.qualityStatus !== heroVM.qualityStatus) {
-    discrepancies.push(`Data quality status mismatch between Globe (${globeVM.qualityStatus}) and Hero (${heroVM.qualityStatus})`);
-  }
-  if (heroVM.qualityStatus && tableVM.qualityStatus && heroVM.qualityStatus !== tableVM.qualityStatus) {
-    discrepancies.push(`Data quality status mismatch between Hero (${heroVM.qualityStatus}) and Table (${tableVM.qualityStatus})`);
-  }
+    // 11. Demonstration State
+    ...checkDimension('Demo mode', {
+      Globe: globeVM.isDemo,
+      Hero: heroVM.isDemo,
+      Table: tableVM.isDemo,
+      Map: mapVM.isDemo,
+    }),
 
-  // 11. Observation Time Invariance (when both are populated)
-  if (heroVM.observationTime && tableVM.observationTime && heroVM.observationTime !== tableVM.observationTime) {
-    discrepancies.push(`Observation time mismatch between Hero (${heroVM.observationTime}) and Table (${tableVM.observationTime})`);
-  }
-
-  // 12. Source Type Invariance (when both are populated)
-  if (heroVM.sourceType && tableVM.sourceType && heroVM.sourceType !== tableVM.sourceType) {
-    discrepancies.push(`Source type mismatch between Hero (${heroVM.sourceType}) and Table (${tableVM.sourceType})`);
-  }
+    // 12. Missing-Data Status
+    ...checkDimension('Missing data status', {
+      Globe: globeVM.isMissingData,
+      Hero: heroVM.isMissingData,
+      Table: tableVM.isMissingData,
+      Map: mapVM.isMissingData,
+    }),
+  ];
 
   return {
     isConsistent: discrepancies.length === 0,

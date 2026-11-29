@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import { getResolvedMapMarkerViewModel } from '../../lib/environmental-data/selectors';
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
 import { POLLUTANT_LAYERS, PollutantLayerId } from '../../lib/gis/pollutantLayers';
 import { TILE_PROVIDERS, TileProvider } from '../../lib/gis/tileProviders';
@@ -28,8 +29,16 @@ const ClientMap = dynamic(() => import('../../components/map/LeafletAirMap'), {
 });
 
 export default function ExplorerPage() {
-  const { aqiResult, weather, selectLocation } = useAirData();
+  const { aqiResult, weather, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
+
+  const mapVM = useMemo(() => {
+    return getResolvedMapMarkerViewModel(
+      aqiResult,
+      profile.location,
+      isDemonstrationData
+    );
+  }, [aqiResult, profile.location, isDemonstrationData]);
 
   const [activePollutantView, setActivePollutantView] = useState<PollutantLayerId>('aqi');
   const [activeProviderId, setActiveProviderId] = useState<string>('esri_terrain');
@@ -226,9 +235,9 @@ export default function ExplorerPage() {
               lon={profile.location.longitude}
               cityName={profile.location.displayName}
               country={profile.location.country}
-              aqi={aqiResult?.aqi ?? null}
-              category={aqiResult?.category ?? 'Synchronizing...'}
-              color={aqiResult?.colorCode ?? '#64748B'}
+              aqi={mapVM.aqi}
+              category={mapVM.category}
+              color={mapVM.colorCode}
               dominant={aqiResult?.dominantPollutant ?? 'N/A'}
               activePollutantView={activePollutantView}
               subIndices={aqiResult?.subIndices}

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import { getResolvedHeroViewModel } from '../../lib/environmental-data/selectors';
 import {
   calculateBoundaryLayerStagnationIndex,
   resolveCityTimezone,
@@ -29,7 +30,7 @@ const InteractiveEarth = dynamic(() => import('../earth/InteractiveEarth'), {
 });
 
 export function HeroEarthSection() {
-  const { aqiResult, weather } = useAirData();
+  const { aqiResult, weather, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
 
   // Resolve Selected City IANA Timezone (e.g. 'Asia/Kolkata', 'America/New_York', 'Asia/Tokyo')
@@ -99,9 +100,13 @@ export function HeroEarthSection() {
 
   const { flag, code } = getCountryFlagAndCode(profile.location.country);
 
-  const aqi = aqiResult?.aqi ?? null;
-  const category = aqiResult?.category ?? 'Synchronizing...';
-  const dominant = aqiResult?.dominantPollutant ?? 'N/A';
+  const heroVM = useMemo(() => {
+    return getResolvedHeroViewModel(aqiResult, weather, profile.location, isDemonstrationData);
+  }, [aqiResult, weather, profile.location, isDemonstrationData]);
+
+  const aqi = heroVM.aqi;
+  const category = heroVM.category;
+  const dominant = heroVM.dominantPollutant;
   const windSpeed = weather?.windSpeed !== undefined && weather?.windSpeed !== null
     ? `${weather.windSpeed.toFixed(1)} km/h`
     : 'Unavailable';

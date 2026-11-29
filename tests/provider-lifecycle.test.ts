@@ -1,5 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { AirDataCoordinator } from '../src/lib/context/AirDataContext';
+import { fetchLiveAirQuality } from '../src/lib/services/open-meteo';
 import { calculateCPCBAQI } from '../src/lib/aqi/cpcb';
 import { WeatherData, RawPollutantData } from '../src/types/air';
 
@@ -313,5 +314,282 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
       expect(res.state!.aqiResult.aqi).toBe(loc.aqi);
       expect(res.state!.aqiResult.canonicalLocationId).toBe(`${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`);
     }
+  });
+
+  describe('Real Production Request Path & Abort Propagation Suite', () => {
+    const mockAqiJson = {
+      current: {
+        time: '2026-11-29T12:00',
+        pm2_5: 78.5,
+        pm10: 142.0,
+        nitrogen_dioxide: 35.0,
+        ozone: 25.0,
+        sulphur_dioxide: 10.0,
+        carbon_monoxide: 800.0,
+      },
+      hourly: {
+        time: ['2026-11-29T12:00'],
+        pm2_5: [78.5],
+        pm10: [142.0],
+        nitrogen_dioxide: [35.0],
+        ozone: [25.0],
+      },
+    };
+
+    const mockWeatherJson = {
+      current: {
+        temperature_2m: 24.5,
+        relative_humidity_2m: 55,
+        dew_point_2m: 15.0,
+        apparent_temperature: 25.0,
+        precipitation: 0.0,
+        weather_code: 1,
+        wind_speed_10m: 10.5,
+        wind_direction_10m: 280,
+      },
+      hourly: {
+        temperature_2m: [24.5],
+        relative_humidity_2m: [55],
+        dew_point_2m: [15.0],
+        wind_speed_10m: [10.5],
+      },
+    };
+
+    const createSuccessResponse = (data: unknown) =>
+      new Response(JSON.stringify(data), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      });
+
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('13. detects abort inside real fetchLiveAirQuality and rethrows AbortError instead of activating fallback', async () => {
+      const abortCtrl = new AbortController();
+      const mockFetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        return new Promise((_, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('This operation was aborted', 'AbortError'));
+          });
+        });
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const fetchPromise = fetchLiveAirQuality(28.6139, 77.2090, 'Delhi', abortCtrl.signal);
+      abortCtrl.abort();
+
+      await expect(fetchPromise).rejects.toThrow();
+      try {
+        await fetchPromise;
+      } catch (err: unknown) {
+        expect((err as Error).name).toBe('AbortError');
+      }
+    });
+
+    it('14. verifies production coordinator with real fetchLiveAirQuality emits no fallback state on abort', async () => {
+      const coordinator = new AirDataCoordinator();
+      const mockFetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        return new Promise((_, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('This operation was aborted', 'AbortError'));
+          });
+        });
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      // Start request using production default fetcher (fetchLiveAirQuality)
+      const promise = coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi');
+      coordinator.abortCurrent();
+      const result = await promise;
+
+      expect(result.isStale).toBe(true);
+      expect(result.state).toBeNull(); // Crucial: must NOT be fallback state!
+    });
+
+    it('15. verifies genuine network failure with real fetchLiveAirQuality still activates synthetic fallback', async () => {
+      const coordinator = new AirDataCoordinator();
+      const mockFetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch (DNS / Network Unreachable)'));
+      vi.stubGlobal('fetch', mockFetch);
+
+      const result = await coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi');
+
+      expect(result.isStale).toBe(false);
+      expect(result.state).not.toBeNull();
+      expect(result.state!.isDemonstrationData).toBe(true);
+      expect(result.state!.aqiResult.qualityStatus).toBe('SYNTHETIC_DEMO');
+      expect(result.state!.aqiResult.sourceType).toBe('DEMONSTRATION');
+      expect(result.state!.error).toContain('synthetic demonstration');
+    });
+
+    it('16. verifies subsequent successful request recovers from fallback to live data', async () => {
+      const coordinator = new AirDataCoordinator();
+
+      // Step 1: Initial network failure
+      const mockFailFetch = vi.fn().mockRejectedValue(new TypeError('Network Error'));
+      vi.stubGlobal('fetch', mockFailFetch);
+      const failResult = await coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi');
+      expect(failResult.state!.isDemonstrationData).toBe(true);
+
+      // Step 2: Connectivity restores
+      const mockSuccessFetch = vi.fn().mockImplementation((url: string) => {
+        if (url.includes('air-quality')) return Promise.resolve(createSuccessResponse(mockAqiJson));
+        return Promise.resolve(createSuccessResponse(mockWeatherJson));
+      });
+      vi.stubGlobal('fetch', mockSuccessFetch);
+      const okResult = await coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi');
+
+      expect(okResult.isStale).toBe(false);
+      expect(okResult.state!.isDemonstrationData).toBe(false);
+      expect(okResult.state!.error).toBeNull();
+      expect(okResult.state!.aqiResult.qualityStatus).toBe('ESTIMATED');
+      expect(okResult.state!.aqiResult.canonicalLocationId).toBe('28.6139,77.2090');
+    });
+
+    it('17. verifies rapid Delhi-to-Mumbai switching with deferred real fetch responses', async () => {
+      const coordinator = new AirDataCoordinator();
+      let resolveMumbaiAqi: (res: Response) => void;
+      let resolveMumbaiWeather: (res: Response) => void;
+
+      const mumbaiAqiPromise = new Promise<Response>((resolve) => { resolveMumbaiAqi = resolve; });
+      const mumbaiWeatherPromise = new Promise<Response>((resolve) => { resolveMumbaiWeather = resolve; });
+
+      const mockFetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        // Delhi request: slow, listens to abort signal
+        if (url.includes('latitude=28.6139')) {
+          return new Promise((_, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('This operation was aborted', 'AbortError'));
+            });
+          });
+        }
+        // Mumbai request: uses deferred promises
+        if (url.includes('air-quality')) return mumbaiAqiPromise;
+        return mumbaiWeatherPromise;
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      // 1. Dispatch Delhi request (real fetchLiveAirQuality)
+      const delhiPromise = coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi');
+
+      // 2. Dispatch Mumbai request immediately (aborts Delhi)
+      const mumbaiPromise = coordinator.fetchForLocation(18.9220, 72.8347, 'Mumbai');
+
+      // Resolve Mumbai
+      resolveMumbaiAqi!(createSuccessResponse({
+        ...mockAqiJson,
+        current: { ...mockAqiJson.current, pm2_5: 45.0, pm10: 95.0 },
+      }));
+      resolveMumbaiWeather!(createSuccessResponse(mockWeatherJson));
+
+      const [delhiResult, mumbaiResult] = await Promise.all([delhiPromise, mumbaiPromise]);
+
+      expect(delhiResult.isStale).toBe(true);
+      expect(delhiResult.state).toBeNull(); // Old request dropped, no fallback emitted
+
+      expect(mumbaiResult.isStale).toBe(false);
+      expect(mumbaiResult.state).not.toBeNull();
+      expect(mumbaiResult.state!.aqiResult.canonicalLocationId).toBe('18.9220,72.8347');
+      expect(mumbaiResult.state!.isDemonstrationData).toBe(false);
+    });
+
+    it('18. verifies provider request controller state machine: loading and errors belong to latest request only', async () => {
+      const coordinator = new AirDataCoordinator();
+
+      // State store representing AirDataProvider React states
+      let isLoading = false;
+      let error: string | null = null;
+      let aqiResult: unknown = null;
+
+      const loadDataForLocation = async (lat: number, lon: number, name: string) => {
+        isLoading = true;
+        error = null;
+
+        const result = await coordinator.fetchForLocation(lat, lon, name);
+        if (result.isStale || !result.state) {
+          // Stale or aborted responses MUST NOT mutate React state or clear loading
+          return;
+        }
+
+        aqiResult = result.state.aqiResult;
+        error = result.state.error;
+        isLoading = false;
+      };
+
+      // Mock fetch with delay for request 1 (Delhi)
+      let resolveDelhi: (res: Response) => void;
+      const delhiFetch = new Promise<Response>((resolve) => { resolveDelhi = resolve; });
+
+      const mockFetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        if (url.includes('latitude=28.6139')) {
+          return new Promise((resolve, reject) => {
+            init?.signal?.addEventListener('abort', () => {
+              reject(new DOMException('Aborted', 'AbortError'));
+            });
+            delhiFetch.then(resolve);
+          });
+        }
+        if (url.includes('air-quality')) return Promise.resolve(createSuccessResponse(mockAqiJson));
+        return Promise.resolve(createSuccessResponse(mockWeatherJson));
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      // Start Delhi
+      const p1 = loadDataForLocation(28.6139, 77.2090, 'Delhi');
+      expect(isLoading).toBe(true);
+
+      // Immediately switch to Mumbai
+      const p2 = loadDataForLocation(18.9220, 72.8347, 'Mumbai');
+
+      await p2;
+      expect(isLoading).toBe(false);
+      expect(error).toBeNull();
+      expect((aqiResult as { canonicalLocationId?: string })?.canonicalLocationId).toBe('18.9220,72.8347');
+
+      // Delhi finishes afterwards
+      resolveDelhi!(createSuccessResponse(mockAqiJson));
+      await p1;
+
+      // Must remain Mumbai's data; Delhi must NOT overwrite state or flip loading
+      expect(isLoading).toBe(false);
+      expect((aqiResult as { canonicalLocationId?: string })?.canonicalLocationId).toBe('18.9220,72.8347');
+    });
+
+    it('19. verifies unmount cleanup invalidates sequence and prevents post-unmount updates', async () => {
+      const coordinator = new AirDataCoordinator();
+      let stateUpdated = false;
+
+      const mockFetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+        return new Promise((resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => {
+            reject(new DOMException('This operation was aborted', 'AbortError'));
+          });
+        });
+      });
+      vi.stubGlobal('fetch', mockFetch);
+
+      const requestPromise = coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi').then((res) => {
+        if (!res.isStale && res.state) {
+          stateUpdated = true;
+        }
+        return res;
+      });
+
+      // Simulate React unmount
+      coordinator.abortCurrent();
+      const res = await requestPromise;
+
+      expect(res.isStale).toBe(true);
+      expect(stateUpdated).toBe(false);
+    });
+
+    it('20. verifies abortCurrent is safe and idempotent across repeated invocations', () => {
+      const coordinator = new AirDataCoordinator();
+      expect(() => {
+        coordinator.abortCurrent();
+        coordinator.abortCurrent();
+        coordinator.abortCurrent();
+      }).not.toThrow();
+    });
   });
 });

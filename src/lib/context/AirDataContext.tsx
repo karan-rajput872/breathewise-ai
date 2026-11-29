@@ -54,20 +54,22 @@ export class AirDataCoordinator {
           weather: res.weather,
           hourly: res.hourly,
           isDemonstrationData: res.isFallback,
-          error: null,
+          error: res.isFallback
+            ? 'Live sensors temporarily unreachable. Displaying synthetic demonstration environmental model.'
+            : null,
         },
         isStale: false,
       };
     } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
+      const isAbort =
+        abortCtrl.signal.aborted ||
+        (err instanceof DOMException && err.name === 'AbortError') ||
+        (err instanceof Error && (err.name === 'AbortError' || err.name === 'CanceledError'));
+
+      if (isAbort || seq !== this.currentSequence) {
         return { state: null, isStale: true };
       }
-      if ((err as Error)?.name === 'AbortError') {
-        return { state: null, isStale: true };
-      }
-      if (seq !== this.currentSequence) {
-        return { state: null, isStale: true };
-      }
+
       const fallbackResult = calculateCPCBAQI(
         DEMONSTRATION_AIR_DATA.current,
         {
@@ -99,7 +101,10 @@ export class AirDataCoordinator {
   public abortCurrent(): void {
     if (this.abortController) {
       this.abortController.abort();
+      this.abortController = null;
     }
+    // Invalidate inflight sequence so any outstanding requests treat themselves as stale
+    this.currentSequence++;
   }
 
   public getSequence(): number {

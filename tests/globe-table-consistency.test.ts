@@ -127,7 +127,7 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     const corruptedMapVM = { ...mapVM, isDemo: true, provenanceText: 'Simulated Reference Model' };
     const checkC = verifyCrossComponentConsistency(globeVM, heroVM, tableVM, corruptedMapVM);
     expect(checkC.isConsistent).toBe(false);
-    expect(checkC.discrepancies.some(d => d.includes('Demo mode divergence between Hero'))).toBe(true);
+    expect(checkC.discrepancies.some(d => d.includes('Demo mode mismatch between Table'))).toBe(true);
 
     // Mismatch Case D: Unit divergence
     const corruptedUnitVM = { ...heroVM, unit: 'US EPA AQI' };
@@ -164,7 +164,7 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     const corruptedProvenanceHeroVM = { ...heroVM, provenanceText: 'Disparate Sensor Station' };
     const checkI = verifyCrossComponentConsistency(globeVM, corruptedProvenanceHeroVM, tableVM, mapVM);
     expect(checkI.isConsistent).toBe(false);
-    expect(checkI.discrepancies.some(d => d.includes('Provenance mismatch'))).toBe(true);
+    expect(checkI.discrepancies.some(d => d.includes('Provenance text mismatch'))).toBe(true);
   });
 
   it('3. strictly preserves null without fabricating 85, 0, or 150 when particulate data is absent', () => {
@@ -473,5 +473,185 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     }));
     expect(recoverRes.state!.isDemonstrationData).toBe(false);
     expect(recoverRes.state!.error).toBeNull();
+  });
+
+  it('11. COMPREHENSIVE 12-DIMENSION MISMATCH & NULL AGREEMENT MATRIX: verifies each individual dimension and null agreement across all four views', () => {
+    const cpcbResult = calculateCPCBAQI(samplePollutants, {
+      dataSource: 'CPCB CAAQMS Terrestrial Station',
+      sourceType: 'OFFICIAL_CAAQMS_STATION',
+    });
+    cpcbResult.canonicalLocationId = '28.6139,77.2090';
+    cpcbResult.observationTime = '2026-11-29T08:00:00Z';
+
+    const baseGlobeVM = getResolvedBadgeViewModel(
+      GLOBAL_MONITORING_CITIES.find(c => c.name.toLowerCase().includes('delhi'))!,
+      delhiLocation,
+      cpcbResult,
+      false
+    );
+    const baseHeroVM = getResolvedHeroViewModel(cpcbResult, delhiLocation.displayName, false);
+    const baseTableVM = getResolvedTableViewModel(cpcbResult, false);
+    const baseMapVM = getResolvedMapMarkerViewModel(cpcbResult, delhiLocation, false);
+
+    // Initial check: baseline is 100% consistent across all 12 dimensions
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(true);
+
+    // 1. Numeric AQI Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, aqi: 999 }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, aqi: 999 }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, compositeAqi: 999, aqi: 999 }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, aqi: 999 }).isConsistent).toBe(false);
+    // Explicit null on one vs numbers on others
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, aqi: null }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    // All four null: consistent
+    expect(verifyCrossComponentConsistency(
+      { ...baseGlobeVM, aqi: null },
+      { ...baseHeroVM, aqi: null },
+      { ...baseTableVM, compositeAqi: null, aqi: null },
+      { ...baseMapVM, aqi: null }
+    ).discrepancies.filter(d => d.includes('AQI mismatch'))).toHaveLength(0);
+
+    // 2. Display text Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, displayAqiText: '999' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, displayAqiText: '999' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, displayAqiText: '999' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, displayAqiText: '999' }).isConsistent).toBe(false);
+
+    // 3. Location Identity (canonicalLocationId) Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, canonicalLocationId: 'loc-other' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, canonicalLocationId: 'loc-other' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, canonicalLocationId: 'loc-other' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, canonicalLocationId: 'loc-other' }).isConsistent).toBe(false);
+    // Null vs populated
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, canonicalLocationId: null }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    // All four null agreement
+    expect(verifyCrossComponentConsistency(
+      { ...baseGlobeVM, canonicalLocationId: null },
+      { ...baseHeroVM, canonicalLocationId: null },
+      { ...baseTableVM, canonicalLocationId: null },
+      { ...baseMapVM, canonicalLocationId: null }
+    ).discrepancies.filter(d => d.includes('Location identity'))).toHaveLength(0);
+
+    // 4. Category Dimension: corrupt each individually
+    const diffCat = baseGlobeVM.category === 'Good' ? 'Severe' : 'Good';
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, category: diffCat }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, category: diffCat }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, category: diffCat }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, category: diffCat }).isConsistent).toBe(false);
+
+    // 5. Color Code Dimension: corrupt each individually & verify case insensitivity
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, colorCode: '#000000' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, colorCode: '#FFFFFF' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, colorCode: '#123456' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, colorCode: '#654321' }).isConsistent).toBe(false);
+    // Case-insensitivity: #ef4444 vs #EF4444
+    const caseGlobe = { ...baseGlobeVM, colorCode: '#EF4444' };
+    const caseHero = { ...baseHeroVM, colorCode: '#ef4444' };
+    const caseTable = { ...baseTableVM, colorCode: '#Ef4444' };
+    const caseMap = { ...baseMapVM, colorCode: '#eF4444' };
+    expect(verifyCrossComponentConsistency(caseGlobe, caseHero, caseTable, caseMap).discrepancies.filter(d => d.includes('Color code'))).toHaveLength(0);
+
+    // 6. Unit Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, unit: 'ppm' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, unit: 'AQI-US' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, unit: 'µg/m³' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, unit: 'Index' }).isConsistent).toBe(false);
+
+    // 7. Source Type Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, sourceType: 'VERIFIED_SENSOR' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, sourceType: 'ATMOSPHERIC_MODEL_GRID' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, sourceType: 'DEMONSTRATION' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, sourceType: 'HISTORICAL_OBSERVATION' }).isConsistent).toBe(false);
+    // Null vs populated
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, sourceType: null }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    // All four null agreement
+    expect(verifyCrossComponentConsistency(
+      { ...baseGlobeVM, sourceType: null },
+      { ...baseHeroVM, sourceType: null },
+      { ...baseTableVM, sourceType: null },
+      { ...baseMapVM, sourceType: null }
+    ).discrepancies.filter(d => d.includes('Source type'))).toHaveLength(0);
+
+    // 8. Provenance Text Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, provenanceText: 'Wrong 1' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, provenanceText: 'Wrong 2' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, provenanceText: 'Wrong 3' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, provenanceText: 'Wrong 4' }).isConsistent).toBe(false);
+
+    // 9. Observation Time Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, observationTime: '2026-11-29T10:00:00Z' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, observationTime: '2026-11-29T10:00:00Z' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, observationTime: '2026-11-29T10:00:00Z' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, observationTime: '2026-11-29T10:00:00Z' }).isConsistent).toBe(false);
+    // Null vs populated
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, observationTime: null }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    // All four null agreement
+    expect(verifyCrossComponentConsistency(
+      { ...baseGlobeVM, observationTime: null },
+      { ...baseHeroVM, observationTime: null },
+      { ...baseTableVM, observationTime: null },
+      { ...baseMapVM, observationTime: null }
+    ).discrepancies.filter(d => d.includes('Observation time'))).toHaveLength(0);
+
+    // 10. Data Quality Status Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, qualityStatus: 'INDICATIVE' }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, qualityStatus: 'SYNTHETIC_DEMO' }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, qualityStatus: 'INDICATIVE' }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, qualityStatus: 'SYNTHETIC_DEMO' }).isConsistent).toBe(false);
+    // Null vs populated
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, qualityStatus: null }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    // All four null agreement
+    expect(verifyCrossComponentConsistency(
+      { ...baseGlobeVM, qualityStatus: null },
+      { ...baseHeroVM, qualityStatus: null },
+      { ...baseTableVM, qualityStatus: null },
+      { ...baseMapVM, qualityStatus: null }
+    ).discrepancies.filter(d => d.includes('Data quality status'))).toHaveLength(0);
+
+    // 11. Demonstration State Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, isDemo: true }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, isDemo: true }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, isDemo: true }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, isDemo: true }).isConsistent).toBe(false);
+
+    // 12. Missing Data Status Dimension: corrupt each individually
+    expect(verifyCrossComponentConsistency({ ...baseGlobeVM, isMissingData: true }, baseHeroVM, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, { ...baseHeroVM, isMissingData: true }, baseTableVM, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, { ...baseTableVM, isMissingData: true }, baseMapVM).isConsistent).toBe(false);
+    expect(verifyCrossComponentConsistency(baseGlobeVM, baseHeroVM, baseTableVM, { ...baseMapVM, isMissingData: true }).isConsistent).toBe(false);
+  });
+
+  it('12. UI COMPONENT INTEGRATION: verifies that Hero, Table, Globe, and Map view-model selectors receive identical normalized source state and yield verified consistent view models', () => {
+    const liveCpcbResult = calculateCPCBAQI(samplePollutants, {
+      dataSource: 'CPCB CAAQMS Terrestrial Station',
+      sourceType: 'OFFICIAL_CAAQMS_STATION',
+      qualityStatus: 'VERIFIED',
+      freshnessStatus: 'LIVE',
+      stationCoordinates: { latitude: delhiLocation.latitude, longitude: delhiLocation.longitude },
+    });
+    liveCpcbResult.canonicalLocationId = `${delhiLocation.latitude.toFixed(4)},${delhiLocation.longitude.toFixed(4)}`;
+    liveCpcbResult.observationTime = '2026-11-29T12:00:00Z';
+
+    const globeCity = GLOBAL_MONITORING_CITIES.find(c => c.name.toLowerCase().includes('delhi'))!;
+    const globeVM = getResolvedBadgeViewModel(globeCity, delhiLocation, liveCpcbResult, false);
+    const heroVM = getResolvedHeroViewModel(liveCpcbResult, delhiLocation.displayName, false);
+    const tableVM = getResolvedTableViewModel(liveCpcbResult, false);
+    const mapVM = getResolvedMapMarkerViewModel(liveCpcbResult, delhiLocation, false);
+
+    // Check all view models match perfectly
+    const check = verifyCrossComponentConsistency(globeVM, heroVM, tableVM, mapVM);
+    expect(check.isConsistent).toBe(true);
+    expect(check.discrepancies).toHaveLength(0);
+
+    // Verify key UI bindings
+    expect(heroVM.aqi).toBe(globeVM.aqi);
+    expect(tableVM.compositeAqi).toBe(heroVM.aqi);
+    expect(mapVM.aqi).toBe(globeVM.aqi);
+    expect(heroVM.category).toBe(globeVM.category);
+    expect(heroVM.provenanceText).toBe(tableVM.provenanceText);
+    expect(heroVM.canonicalLocationId).toBe('28.6139,77.2090');
+    expect(mapVM.canonicalLocationId).toBe('28.6139,77.2090');
+    expect(globeVM.canonicalLocationId).toBe('28.6139,77.2090');
+    expect(tableVM.canonicalLocationId).toBe('28.6139,77.2090');
   });
 });

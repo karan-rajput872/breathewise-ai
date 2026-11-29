@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   ShieldAlert,
   Wind,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import { getResolvedHeroViewModel } from '../../lib/environmental-data/selectors';
 import { formatTime } from '../../lib/utils/cn';
 
 function getContrastTextColor(category?: string | null): string {
@@ -27,6 +28,10 @@ export function AirOverview() {
   const { aqiResult, weather, isLoading, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
 
+  const heroVM = useMemo(() => {
+    return getResolvedHeroViewModel(aqiResult, weather, profile.location, isDemonstrationData);
+  }, [aqiResult, weather, profile.location, isDemonstrationData]);
+
   if (isLoading || !aqiResult) {
     return (
       <div className="w-full h-72 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse flex items-center justify-center text-slate-500 text-sm">
@@ -36,10 +41,10 @@ export function AirOverview() {
     );
   }
 
-  const aqi = aqiResult.aqi;
-  const category = aqiResult.category;
-  const dominant = aqiResult.dominantPollutant;
-  const color = aqiResult.colorCode;
+  const aqi = heroVM.aqi;
+  const category = heroVM.category;
+  const dominant = heroVM.dominantPollutant;
+  const color = heroVM.colorCode;
 
   return (
     <div className="mission-panel-glow hud-bracket relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
