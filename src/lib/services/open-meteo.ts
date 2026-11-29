@@ -423,7 +423,7 @@ export function interpretWeatherCode(code: number | null | undefined): string {
   if (code >= 80 && code <= 82) return 'Rain Showers';
   if (code >= 85 && code <= 86) return 'Snow Showers';
   if (code >= 95 && code <= 99) return 'Thunderstorm';
-  return 'Overcast';
+  return 'Condition Unavailable';
 }
 
 export function generateDemonstrationHourly(): HourlyForecastItem[] {

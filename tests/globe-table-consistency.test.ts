@@ -13,6 +13,9 @@ import {
   calculateHaversineDistanceKm,
   isValidCoordinate,
   formatDataProvenance,
+  extractPrimaryCityName,
+  areLocationNamesCompatible,
+  areCountriesCompatible,
 } from '../src/lib/environmental-data/selectors';
 import { AirDataCoordinator } from '../src/lib/context/AirDataContext';
 import { interpretWeatherCode } from '../src/lib/services/open-meteo';
@@ -653,5 +656,89 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     expect(mapVM.canonicalLocationId).toBe('28.6139,77.2090');
     expect(globeVM.canonicalLocationId).toBe('28.6139,77.2090');
     expect(tableVM.canonicalLocationId).toBe('28.6139,77.2090');
+  });
+
+  it('13. LOCATION IDENTITY CONSISTENCY CONTRACT: verifies four-view identity across matching, null, divergent names, countries, and coordinates without fabricating IDs', () => {
+    const cpcbResult = calculateCPCBAQI(samplePollutants, {
+      dataSource: 'CPCB CAAQMS Terrestrial Station',
+      sourceType: 'OFFICIAL_CAAQMS_STATION',
+      qualityStatus: 'VERIFIED',
+      freshnessStatus: 'LIVE',
+      stationCoordinates: { latitude: delhiLocation.latitude, longitude: delhiLocation.longitude },
+    });
+    cpcbResult.canonicalLocationId = '28.6139,77.2090';
+    cpcbResult.observationTime = '2026-11-29T12:00:00Z';
+
+    const globeCity = GLOBAL_MONITORING_CITIES.find(c => c.name.toLowerCase().includes('delhi'))!;
+    const baseGlobe = getResolvedBadgeViewModel(globeCity, delhiLocation, cpcbResult, false);
+    const baseHero = getResolvedHeroViewModel(cpcbResult, delhiLocation.displayName, false);
+    const baseTable = getResolvedTableViewModel(cpcbResult, false);
+    const baseMap = getResolvedMapMarkerViewModel(cpcbResult, delhiLocation, false);
+
+    // Scenario 1: Four matching canonical IDs
+    const res1 = verifyCrossComponentConsistency(baseGlobe, baseHero, baseTable, baseMap);
+    expect(res1.isConsistent).toBe(true);
+    expect(res1.discrepancies).toHaveLength(0);
+
+    // Scenario 2: Four null canonical IDs with matching normalized locations
+    const nullGlobe = { ...baseGlobe, canonicalLocationId: null };
+    const nullHero = { ...baseHero, canonicalLocationId: null };
+    const nullTable = { ...baseTable, canonicalLocationId: null };
+    const nullMap = { ...baseMap, canonicalLocationId: null };
+    const res2 = verifyCrossComponentConsistency(nullGlobe, nullHero, nullTable, nullMap);
+    expect(res2.isConsistent).toBe(true);
+    expect(res2.discrepancies).toHaveLength(0);
+
+    // Scenario 3: Four null canonical IDs with different location names (e.g., London vs Delhi)
+    const divergentNameHero = { ...nullHero, locationName: 'London' };
+    const res3 = verifyCrossComponentConsistency(nullGlobe, divergentNameHero, nullTable, nullMap);
+    expect(res3.isConsistent).toBe(false);
+    expect(res3.discrepancies.some(d => d.includes('Location identity name mismatch'))).toBe(true);
+
+    // Scenario 4: Different countries (e.g., United Kingdom vs India)
+    const divergentCountryHero = { ...nullHero, country: 'United Kingdom' };
+    const res4 = verifyCrossComponentConsistency(nullGlobe, divergentCountryHero, nullTable, nullMap);
+    expect(res4.isConsistent).toBe(false);
+    expect(res4.discrepancies.some(d => d.includes('Location identity country mismatch'))).toBe(true);
+
+    // Scenario 5: Different coordinates (> 10.0 km threshold)
+    const divergentCoordsHero = { ...nullHero, latitude: 51.5074, longitude: -0.1278 };
+    const res5 = verifyCrossComponentConsistency(nullGlobe, divergentCoordsHero, nullTable, nullMap);
+    expect(res5.isConsistent).toBe(false);
+    expect(res5.discrepancies.some(d => d.includes('Location identity coordinate mismatch'))).toBe(true);
+
+    // Scenario 6: Demonstration fallback with unavailable canonical identity
+    const demoCpcb = calculateCPCBAQI(samplePollutants, {
+      dataSource: 'CPCB Reference Demo',
+      sourceType: 'DEMONSTRATION',
+      qualityStatus: 'SYNTHETIC_DEMO',
+      stationCoordinates: { latitude: delhiLocation.latitude, longitude: delhiLocation.longitude },
+    });
+    demoCpcb.isDemonstrationData = true;
+    demoCpcb.canonicalLocationId = undefined;
+    demoCpcb.observationTime = '2026-11-29T12:00:00Z';
+
+    const demoGlobe = getResolvedBadgeViewModel(globeCity, delhiLocation, demoCpcb, true);
+    const demoHero = getResolvedHeroViewModel(demoCpcb, delhiLocation.displayName, true);
+    const demoTable = getResolvedTableViewModel(demoCpcb, true);
+    const demoMap = getResolvedMapMarkerViewModel(demoCpcb, delhiLocation, true);
+
+    expect(demoGlobe.canonicalLocationId).toBeNull();
+    expect(demoHero.canonicalLocationId).toBeNull();
+    expect(demoTable.canonicalLocationId).toBeNull();
+    expect(demoMap.canonicalLocationId).toBeNull();
+
+    const res6 = verifyCrossComponentConsistency(demoGlobe, demoHero, demoTable, demoMap);
+    expect(res6.isConsistent).toBe(true);
+    expect(res6.discrepancies).toHaveLength(0);
+
+    // Direct unit assertions on location normalization utilities
+    expect(extractPrimaryCityName('London, UK')).toBe('london');
+    expect(extractPrimaryCityName('ITO Monitoring Station, Delhi')).toBe('delhi');
+    expect(extractPrimaryCityName('Simulated Global Reference Model (Offline)')).toBeNull();
+    expect(areLocationNamesCompatible('New Delhi', 'Delhi')).toBe(true);
+    expect(areLocationNamesCompatible('London', 'Delhi')).toBe(false);
+    expect(areCountriesCompatible('UK', 'United Kingdom')).toBe(true);
+    expect(areCountriesCompatible('India', 'United Kingdom')).toBe(false);
   });
 });

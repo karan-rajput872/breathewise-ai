@@ -284,12 +284,53 @@ describe('BreatheWise AI — Real Open-Meteo Fetch & Telemetry Parser Regression
     expect(interpretWeatherCode(45)).toBe('Fog / Depositing Rime Fog');
     expect(interpretWeatherCode(48)).toBe('Fog / Depositing Rime Fog');
     expect(interpretWeatherCode(51)).toBe('Drizzle');
+    expect(interpretWeatherCode(53)).toBe('Drizzle');
+    expect(interpretWeatherCode(55)).toBe('Drizzle');
+    expect(interpretWeatherCode(57)).toBe('Drizzle');
     expect(interpretWeatherCode(61)).toBe('Rain');
+    expect(interpretWeatherCode(63)).toBe('Rain');
     expect(interpretWeatherCode(65)).toBe('Rain');
+    expect(interpretWeatherCode(67)).toBe('Rain');
     expect(interpretWeatherCode(71)).toBe('Snow Fall');
+    expect(interpretWeatherCode(73)).toBe('Snow Fall');
+    expect(interpretWeatherCode(75)).toBe('Snow Fall');
+    expect(interpretWeatherCode(77)).toBe('Snow Fall');
     expect(interpretWeatherCode(80)).toBe('Rain Showers');
+    expect(interpretWeatherCode(81)).toBe('Rain Showers');
+    expect(interpretWeatherCode(82)).toBe('Rain Showers');
     expect(interpretWeatherCode(85)).toBe('Snow Showers');
+    expect(interpretWeatherCode(86)).toBe('Snow Showers');
     expect(interpretWeatherCode(95)).toBe('Thunderstorm');
+    expect(interpretWeatherCode(96)).toBe('Thunderstorm');
     expect(interpretWeatherCode(99)).toBe('Thunderstorm');
+  });
+
+  it('15. rejects unknown, negative, unsupported, and out-of-range WMO weather codes with Condition Unavailable without guessing Overcast', () => {
+    // Negative values
+    expect(interpretWeatherCode(-1)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(-100)).toBe('Condition Unavailable');
+
+    // Unsupported and out-of-range high values
+    expect(interpretWeatherCode(100)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(999)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(404)).toBe('Condition Unavailable');
+
+    // Boundary values between valid WMO code brackets
+    expect(interpretWeatherCode(4)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(44)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(49)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(50)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(58)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(59)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(60)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(68)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(69)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(70)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(78)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(79)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(83)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(84)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(87)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(94)).toBe('Condition Unavailable');
   });
 });

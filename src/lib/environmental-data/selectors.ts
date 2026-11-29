@@ -39,6 +39,9 @@ export interface GlobeBadgeViewModel {
 
 export interface HeroCardViewModel {
   locationName: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
   canonicalLocationId?: string | null;
   aqi: number | null;
   displayAqiText: string;
@@ -57,6 +60,9 @@ export interface HeroCardViewModel {
 
 export interface TableViewModel {
   locationName?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
   canonicalLocationId?: string | null;
   compositeAqi: number | null;
   aqi?: number | null;
@@ -76,6 +82,9 @@ export interface TableViewModel {
 
 export interface MapMarkerViewModel {
   locationName?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
   canonicalLocationId?: string | null;
   aqi: number | null;
   displayAqiText: string;
@@ -372,6 +381,9 @@ export function getResolvedHeroViewModel(
 ): HeroCardViewModel {
   let locationName = 'Selected Station';
   let isDemo = false;
+  let country: string | undefined = undefined;
+  let latitude: number | undefined = undefined;
+  let longitude: number | undefined = undefined;
 
   if (typeof weatherOrLoc === 'string') {
     locationName = weatherOrLoc;
@@ -380,9 +392,17 @@ export function getResolvedHeroViewModel(
     isDemo = profileLocOrDemo;
   } else if (profileLocOrDemo && typeof profileLocOrDemo === 'object' && profileLocOrDemo.displayName) {
     locationName = profileLocOrDemo.displayName;
+    country = profileLocOrDemo.country;
+    latitude = profileLocOrDemo.latitude;
+    longitude = profileLocOrDemo.longitude;
   }
   if (typeof maybeDemo === 'boolean') {
     isDemo = maybeDemo;
+  }
+
+  if (aqiResult?.stationCoordinates) {
+    latitude = aqiResult.stationCoordinates.latitude;
+    longitude = aqiResult.stationCoordinates.longitude;
   }
 
   const aqi = aqiResult?.aqi ?? null;
@@ -399,6 +419,9 @@ export function getResolvedHeroViewModel(
 
   return {
     locationName,
+    country,
+    latitude,
+    longitude,
     canonicalLocationId: resolvedLocId,
     aqi,
     displayAqiText,
@@ -424,17 +447,41 @@ export function getResolvedTableViewModel(
     | AQICalculationResult
     | null
     | undefined
-    | { aqiResult?: AQICalculationResult | null; isDemo?: boolean },
+    | {
+        aqiResult?: AQICalculationResult | null;
+        profileLoc?: LocationIdentity | null;
+        locationName?: string;
+        country?: string;
+        latitude?: number;
+        longitude?: number;
+        isDemo?: boolean;
+      },
   argIsDemo: boolean = false
 ): TableViewModel {
   let aqiResult: AQICalculationResult | null | undefined;
   let isDemo = argIsDemo;
+  let locationName: string | undefined = undefined;
+  let country: string | undefined = undefined;
+  let latitude: number | undefined = undefined;
+  let longitude: number | undefined = undefined;
 
   if (aqiResultOrParams && 'aqiResult' in aqiResultOrParams) {
     aqiResult = aqiResultOrParams.aqiResult;
     isDemo = aqiResultOrParams.isDemo ?? false;
+    locationName = aqiResultOrParams.locationName ?? aqiResultOrParams.profileLoc?.displayName;
+    country = aqiResultOrParams.country ?? aqiResultOrParams.profileLoc?.country;
+    latitude = aqiResultOrParams.latitude ?? aqiResultOrParams.profileLoc?.latitude;
+    longitude = aqiResultOrParams.longitude ?? aqiResultOrParams.profileLoc?.longitude;
   } else {
     aqiResult = aqiResultOrParams as AQICalculationResult | null | undefined;
+  }
+
+  if (aqiResult?.stationCoordinates) {
+    latitude = aqiResult.stationCoordinates.latitude;
+    longitude = aqiResult.stationCoordinates.longitude;
+  }
+  if (!locationName) {
+    locationName = aqiResult?.stationOrGridName;
   }
 
   const aqi = aqiResult?.aqi ?? null;
@@ -444,7 +491,10 @@ export function getResolvedTableViewModel(
   const resolvedLocId = aqiResult?.canonicalLocationId ?? null;
 
   return {
-    locationName: aqiResult?.stationOrGridName,
+    locationName,
+    country,
+    latitude,
+    longitude,
     canonicalLocationId: resolvedLocId,
     compositeAqi: aqi,
     aqi,
@@ -520,7 +570,10 @@ export function getResolvedMapMarkerViewModel(
 
   return {
     locationName: badgeVM.name,
-    canonicalLocationId: badgeVM.canonicalLocationId,
+    country: badgeVM.country,
+    latitude: badgeVM.latitude,
+    longitude: badgeVM.longitude,
+    canonicalLocationId: badgeVM.canonicalLocationId ?? null,
     aqi: badgeVM.aqi,
     displayAqiText: badgeVM.displayAqiText,
     unit: badgeVM.unit,
@@ -591,12 +644,140 @@ function checkDimension<T>(
 }
 
 /**
+ * Normalizes and extracts the primary city name from location strings or station descriptors.
+ * E.g. "Delhi (ITO), Delhi, India" -> "delhi"
+ * E.g. "ITO Monitoring Station, Delhi" -> "delhi"
+ * E.g. "London, Greater London, United Kingdom" -> "london"
+ */
+export function extractPrimaryCityName(rawName?: string | null): string | null {
+  if (!rawName || typeof rawName !== 'string') return null;
+  const trimmed = rawName.trim();
+  if (!trimmed) return null;
+  const clean = trimmed.replace(/\s*\([^)]*\)/g, '').trim();
+
+  // Synthetic or demonstration descriptors do not represent geographical city names
+  const syntheticKeywords = ['simulated', 'demonstration reference', 'synthetic', 'reference model', 'illustrative'];
+  if (syntheticKeywords.some(kw => clean.toLowerCase().includes(kw))) {
+    return null;
+  }
+
+  const parts = clean.split(',').map(p => p.trim().toLowerCase()).filter(Boolean);
+  if (parts.length === 0) return null;
+
+  const facilityKeywords = ['station', 'sensor', 'monitoring', 'site', 'grid', 'caaqms'];
+  const firstPart = parts[0];
+  const isFacility = facilityKeywords.some(kw => firstPart.includes(kw));
+  if (isFacility && parts.length > 1) {
+    return parts[1];
+  }
+  return firstPart;
+}
+
+/**
+ * Validates cross-component city name compatibility using normalized primary names.
+ */
+export function areLocationNamesCompatible(nameA?: string | null, nameB?: string | null): boolean {
+  const normA = extractPrimaryCityName(nameA);
+  const normB = extractPrimaryCityName(nameB);
+  if (!normA || !normB) return true;
+  if (normA === normB) return true;
+  if (normA.includes(normB) || normB.includes(normA)) return true;
+  return false;
+}
+
+const COUNTRY_ALIASES: Record<string, string> = {
+  uk: 'united kingdom',
+  gb: 'united kingdom',
+  usa: 'united states',
+  us: 'united states',
+  ind: 'india',
+};
+
+/**
+ * Validates cross-component country compatibility supporting common ISO/abbreviation aliases.
+ */
+export function areCountriesCompatible(countryA?: string | null, countryB?: string | null): boolean {
+  if (!countryA || !countryB) return true;
+  const cA = countryA.trim().toLowerCase();
+  const cB = countryB.trim().toLowerCase();
+  if (!cA || !cB) return true;
+  const normA = COUNTRY_ALIASES[cA] || cA;
+  const normB = COUNTRY_ALIASES[cB] || cB;
+  if (normA === normB) return true;
+  if (normA.includes(normB) || normB.includes(normA)) return true;
+  return false;
+}
+
+/**
+ * Secondary location identity verification across normalized name, country, and geographic coordinates.
+ * Prevents false positive cross-view consistency when canonicalLocationId is null.
+ */
+function checkNormalizedLocationConsistency(views: {
+  Globe: { name?: string | null; country?: string | null; lat?: number | null; lon?: number | null };
+  Hero: { name?: string | null; country?: string | null; lat?: number | null; lon?: number | null };
+  Table: { name?: string | null; country?: string | null; lat?: number | null; lon?: number | null };
+  Map: { name?: string | null; country?: string | null; lat?: number | null; lon?: number | null };
+}): string[] {
+  const discrepancies: string[] = [];
+  const entries: [string, { name?: string | null; country?: string | null; lat?: number | null; lon?: number | null }][] = [
+    ['Globe', views.Globe],
+    ['Hero', views.Hero],
+    ['Table', views.Table],
+    ['Map', views.Map],
+  ];
+
+  // 1. Normalized Location Name Comparison
+  const named = entries.filter(([, d]) => Boolean(extractPrimaryCityName(d.name)));
+  for (let i = 0; i < named.length - 1; i++) {
+    const [nameA, dataA] = named[i];
+    const [nameB, dataB] = named[i + 1];
+    if (!areLocationNamesCompatible(dataA.name, dataB.name)) {
+      discrepancies.push(
+        `Location identity name mismatch between ${nameA} (${JSON.stringify(dataA.name)}) and ${nameB} (${JSON.stringify(dataB.name)})`
+      );
+    }
+  }
+
+  // 2. Normalized Country Comparison
+  const withCountry = entries.filter(([, d]) => Boolean(d.country));
+  for (let i = 0; i < withCountry.length - 1; i++) {
+    const [nameA, dataA] = withCountry[i];
+    const [nameB, dataB] = withCountry[i + 1];
+    if (!areCountriesCompatible(dataA.country, dataB.country)) {
+      discrepancies.push(
+        `Location identity country mismatch between ${nameA} (${JSON.stringify(dataA.country)}) and ${nameB} (${JSON.stringify(dataB.country)})`
+      );
+    }
+  }
+
+  // 3. Coordinate Proximity Comparison (Threshold: <= 10.0 km)
+  const withCoords = entries.filter(
+    ([, d]) =>
+      typeof d.lat === 'number' &&
+      typeof d.lon === 'number' &&
+      isValidCoordinate(d.lat, d.lon)
+  );
+  for (let i = 0; i < withCoords.length - 1; i++) {
+    const [nameA, dataA] = withCoords[i];
+    const [nameB, dataB] = withCoords[i + 1];
+    const dist = calculateHaversineDistanceKm(dataA.lat!, dataA.lon!, dataB.lat!, dataB.lon!);
+    if (dist > 10.0) {
+      discrepancies.push(
+        `Location identity coordinate mismatch between ${nameA} (${dataA.lat}, ${dataA.lon}) and ${nameB} (${dataB.lat}, ${dataB.lon}): distance ${dist.toFixed(1)} km exceeds 10.0 km threshold`
+      );
+    }
+  }
+
+  return discrepancies;
+}
+
+/**
  * Authoritative Cross-Component Data Consistency Assertion:
  * Verifies strict equality between 3D Globe, Hero Card, Pollutant Table, and GIS Map.
  * Checks all 12 contractual dimensions across all four view models:
  * 1. Numeric AQI
  * 2. Displayed AQI text
- * 3. Location identity (canonicalLocationId)
+ * 3. Location identity (canonicalLocationId, normalized name, country, coordinates)
  * 4. Category
  * 5. Color code
  * 6. Unit
@@ -630,12 +811,18 @@ export function verifyCrossComponentConsistency(
       Map: mapVM.displayAqiText,
     }),
 
-    // 3. Location Identity (canonicalLocationId)
+    // 3. Location Identity (canonicalLocationId and normalized geographical identity)
     ...checkDimension('Location identity', {
       Globe: globeVM.canonicalLocationId ?? null,
       Hero: heroVM.canonicalLocationId ?? null,
       Table: tableVM.canonicalLocationId ?? null,
       Map: mapVM.canonicalLocationId ?? null,
+    }),
+    ...checkNormalizedLocationConsistency({
+      Globe: { name: globeVM.name, country: globeVM.country, lat: globeVM.latitude, lon: globeVM.longitude },
+      Hero: { name: heroVM.locationName, country: heroVM.country, lat: heroVM.latitude, lon: heroVM.longitude },
+      Table: { name: tableVM.locationName, country: tableVM.country, lat: tableVM.latitude, lon: tableVM.longitude },
+      Map: { name: mapVM.locationName, country: mapVM.country, lat: mapVM.latitude, lon: mapVM.longitude },
     }),
 
     // 4. Category Level
