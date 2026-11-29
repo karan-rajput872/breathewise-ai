@@ -62,6 +62,9 @@ export class AirDataCoordinator {
       if (err instanceof DOMException && err.name === 'AbortError') {
         return { state: null, isStale: true };
       }
+      if ((err as Error)?.name === 'AbortError') {
+        return { state: null, isStale: true };
+      }
       if (seq !== this.currentSequence) {
         return { state: null, isStale: true };
       }
@@ -70,7 +73,7 @@ export class AirDataCoordinator {
         {
           dataSource: 'Synthetic Planetary Demonstration Model (Non-Live)',
           sourceType: 'DEMONSTRATION',
-          qualityStatus: 'CALIBRATED_FALLBACK',
+          qualityStatus: 'SYNTHETIC_DEMO',
           freshnessStatus: 'OFFLINE',
           isDemo: true,
         }
@@ -137,73 +140,36 @@ export function AirDataProvider({ children }: { children: React.ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [isDemonstrationData, setIsDemonstrationData] = useState<boolean>(false);
 
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const requestSequenceRef = useRef<number>(0);
+  const coordinatorRef = useRef<AirDataCoordinator | null>(null);
+  const getCoordinator = useCallback(() => {
+    if (!coordinatorRef.current) {
+      coordinatorRef.current = new AirDataCoordinator();
+    }
+    return coordinatorRef.current;
+  }, []);
 
   const loadDataForLocation = useCallback(async (lat: number, lon: number, name: string) => {
-    // 1. Cancel any prior in-flight fetch to eliminate race conditions
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    const abortController = new AbortController();
-    abortControllerRef.current = abortController;
-
-    const currentSequence = ++requestSequenceRef.current;
     setIsLoading(true);
     setError(null);
 
-    try {
-      const res = await fetchLiveAirQuality(lat, lon, name, abortController.signal);
+    const coordinator = getCoordinator();
+    const result = await coordinator.fetchForLocation(lat, lon, name);
 
-      // If a newer request was dispatched while this was pending, drop stale response
-      if (currentSequence !== requestSequenceRef.current) {
-        return;
-      }
-
-      setAqiResult(res.aqiResult);
-      setWeather(res.weather);
-      setHourly(res.hourly);
-      setIsDemonstrationData(res.isFallback);
-    } catch (err: unknown) {
-      if (err instanceof DOMException && err.name === 'AbortError') {
-        return;
-      }
-      if (currentSequence !== requestSequenceRef.current) {
-        return;
-      }
-      console.error('Error fetching live air data, falling back to demonstration state:', err);
-      const fallbackResult = calculateCPCBAQI(
-        DEMONSTRATION_AIR_DATA.current,
-        {
-          dataSource: 'Synthetic Planetary Demonstration Model (Non-Live)',
-          sourceType: 'DEMONSTRATION',
-          qualityStatus: 'CALIBRATED_FALLBACK',
-          freshnessStatus: 'OFFLINE',
-          isDemo: true,
-        }
-      );
-      // Strictly do not attribute demo readings to the real-world requested coordinates
-      fallbackResult.canonicalLocationId = undefined;
-      fallbackResult.stationOrGridName = 'Simulated Global Reference Model (Offline)';
-      fallbackResult.retrievalTime = new Date().toISOString();
-      fallbackResult.observationTime = undefined;
-      setAqiResult(fallbackResult);
-      setWeather(DEMONSTRATION_AIR_DATA.weather);
-      setHourly(generateDemonstrationHourly());
-      setIsDemonstrationData(true);
-      setError('Live sensors temporarily unreachable. Displaying synthetic demonstration environmental model.');
-    } finally {
-      if (currentSequence === requestSequenceRef.current) {
-        setIsLoading(false);
-      }
+    if (result.isStale || !result.state) {
+      return;
     }
-  }, []);
+
+    setAqiResult(result.state.aqiResult);
+    setWeather(result.state.weather);
+    setHourly(result.state.hourly);
+    setIsDemonstrationData(result.state.isDemonstrationData);
+    setError(result.state.error);
+    setIsLoading(false);
+  }, [getCoordinator]);
 
   useEffect(() => {
     return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
+      coordinatorRef.current?.abortCurrent();
     };
   }, []);
 

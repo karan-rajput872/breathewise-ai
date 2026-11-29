@@ -314,7 +314,7 @@ export async function fetchLiveAirQuality(
       windDirection: windDirectionVal,
       precipitation: precipitationVal,
       weatherCode: weatherCodeVal,
-      conditionText: interpretWeatherCode(weatherCodeVal, isStagnant),
+      conditionText: interpretWeatherCode(weatherCodeVal),
       isStagnantAir: isStagnant,
       ventilationIndex,
     };
@@ -378,14 +378,14 @@ export async function fetchLiveAirQuality(
       isFallback: false,
     };
   } catch (error) {
-    console.warn('Live environmental API unavailable, activating calibrated DEMONSTRATION DATA:', error);
+    console.warn('Live environmental API unavailable, activating synthetic DEMONSTRATION DATA:', error);
     const fallbackResult = calculateCPCBAQI(
       DEMONSTRATION_AIR_DATA.current,
       {
-        dataSource: 'Demonstration Calibrated Model Grid',
+        dataSource: 'Synthetic Illustrative Demonstration Grid',
         sourceType: 'DEMONSTRATION',
-        qualityStatus: 'CALIBRATED_FALLBACK',
-        freshnessStatus: 'STALE',
+        qualityStatus: 'SYNTHETIC_DEMO',
+        freshnessStatus: 'OFFLINE',
         isDemo: true,
       }
     );
@@ -401,14 +401,20 @@ export async function fetchLiveAirQuality(
   }
 }
 
-export function interpretWeatherCode(code: number | null | undefined, isStagnant: boolean | null | undefined): string {
+export function interpretWeatherCode(code: number | null | undefined): string {
   if (code === null || code === undefined) return 'Condition Unavailable';
-  if (code === 0) return isStagnant === true ? 'Clear, Low Wind Smog Trap' : 'Clear Sky';
-  if (code >= 1 && code <= 3) return isStagnant === true ? 'Partly Cloudy & Stagnant Haze' : 'Partly Cloudy';
-  if (code >= 45 && code <= 48) return 'Dense Smog / Atmospheric Inversion Fog';
-  if (code >= 51 && code <= 67) return 'Rain / Scavenging Deposition Active';
-  if (code >= 80 && code <= 99) return 'Thunderstorms & High Dispersion Wind';
-  return 'Overcast Conditions';
+  if (code === 0) return 'Clear Sky';
+  if (code === 1) return 'Mainly Clear';
+  if (code === 2) return 'Partly Cloudy';
+  if (code === 3) return 'Overcast';
+  if (code >= 45 && code <= 48) return 'Fog / Depositing Rime Fog';
+  if (code >= 51 && code <= 57) return 'Drizzle';
+  if (code >= 61 && code <= 67) return 'Rain';
+  if (code >= 71 && code <= 77) return 'Snow Fall';
+  if (code >= 80 && code <= 82) return 'Rain Showers';
+  if (code >= 85 && code <= 86) return 'Snow Showers';
+  if (code >= 95 && code <= 99) return 'Thunderstorm';
+  return 'Overcast';
 }
 
 export function generateDemonstrationHourly(): HourlyForecastItem[] {

@@ -1,4 +1,4 @@
-import { AQICalculationResult, WeatherData, DataSourceType } from '../../types/air';
+import { AQICalculationResult, WeatherData, DataSourceType, DataQualityStatus } from '../../types/air';
 import { GlobalCityPoint } from '../data/globalCities';
 import { getCategoryColor, getCategoryFromAQI } from '../aqi/cpcb';
 
@@ -31,6 +31,7 @@ export interface GlobeBadgeViewModel {
   isMissingData: boolean;
   provenanceText: string;
   sourceType?: DataSourceType;
+  qualityStatus?: DataQualityStatus;
   observationTime?: string;
   canonicalLocationId?: string;
   ariaLabel: string;
@@ -49,12 +50,14 @@ export interface HeroCardViewModel {
   isDemo: boolean;
   isMissingData: boolean;
   sourceType: DataSourceType;
+  qualityStatus?: DataQualityStatus;
   observationTime?: string;
   retrievalTime?: string;
 }
 
 export interface TableViewModel {
   locationName?: string;
+  canonicalLocationId?: string;
   compositeAqi: number | null;
   displayAqiText: string;
   unit: string;
@@ -66,6 +69,7 @@ export interface TableViewModel {
   isDemo: boolean;
   isMissingData: boolean;
   sourceType?: DataSourceType;
+  qualityStatus?: DataQualityStatus;
   observationTime?: string;
 }
 
@@ -82,6 +86,7 @@ export interface MapMarkerViewModel {
   isDemo: boolean;
   isMissingData: boolean;
   sourceType?: DataSourceType;
+  qualityStatus?: DataQualityStatus;
   observationTime?: string;
 }
 
@@ -123,9 +128,9 @@ export function calculateHaversineDistanceKm(
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
     Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos((lat2 * Math.PI) / 180) *
+    Math.sin(dLon / 2) *
+    Math.sin(dLon / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c;
 }
@@ -251,11 +256,11 @@ export function getResolvedBadgeViewModel(
   cityOrParams:
     | GlobalCityPoint
     | {
-        city: GlobalCityPoint;
-        profileLoc?: LocationIdentity | null;
-        aqiResult?: AQICalculationResult | null;
-        isDemoData?: boolean;
-      },
+      city: GlobalCityPoint;
+      profileLoc?: LocationIdentity | null;
+      aqiResult?: AQICalculationResult | null;
+      isDemoData?: boolean;
+    },
   argProfileLoc?: LocationIdentity | null,
   argAqiResult?: AQICalculationResult | null,
   argIsDemo: boolean = false
@@ -295,9 +300,7 @@ export function getResolvedBadgeViewModel(
       aqi = null;
       category = resolvedAqiResult?.category || 'Insufficient Data';
       colorCode = '#64748B';
-      provenanceText = isDemo
-        ? 'Demonstration Reference Model'
-        : 'Telemetry Unavailable';
+      provenanceText = formatDataProvenance(resolvedAqiResult, isDemo);
       isLive = false;
     }
   } else {
@@ -326,6 +329,8 @@ export function getResolvedBadgeViewModel(
     ariaLabel += `Reference Baseline AQI ${displayAqiText}`;
   }
 
+  const resolvedSourceType = resolvedAqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : 'UNAVAILABLE');
+
   return {
     cityId: city.id,
     name: city.name,
@@ -343,7 +348,8 @@ export function getResolvedBadgeViewModel(
     isDemo,
     isMissingData: aqi === null,
     provenanceText,
-    sourceType: resolvedAqiResult?.sourceType,
+    sourceType: resolvedSourceType,
+    qualityStatus: resolvedAqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : undefined),
     observationTime: resolvedAqiResult?.observationTime,
     canonicalLocationId: resolvedAqiResult?.canonicalLocationId,
     ariaLabel,
@@ -395,7 +401,8 @@ export function getResolvedHeroViewModel(
     provenanceText,
     isDemo: isDemo || Boolean(aqiResult?.isDemonstrationData),
     isMissingData: aqi === null,
-    sourceType: aqiResult?.sourceType ?? 'UNAVAILABLE',
+    sourceType: aqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : 'UNAVAILABLE'),
+    qualityStatus: aqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : undefined),
     observationTime: aqiResult?.observationTime,
     retrievalTime: aqiResult?.retrievalTime,
   };
@@ -425,6 +432,7 @@ export function getResolvedTableViewModel(
   const aqi = aqiResult?.aqi ?? null;
   return {
     locationName: aqiResult?.stationOrGridName,
+    canonicalLocationId: aqiResult?.canonicalLocationId,
     compositeAqi: aqi,
     displayAqiText: aqi !== null ? String(aqi) : '--',
     unit: 'CPCB AQI Index',
@@ -436,7 +444,8 @@ export function getResolvedTableViewModel(
     isSufficientData: Boolean(aqiResult?.dataCompleteness?.hasSufficientDataForStandard),
     isDemo: isDemo || Boolean(aqiResult?.isDemonstrationData),
     isMissingData: aqi === null,
-    sourceType: aqiResult?.sourceType,
+    sourceType: aqiResult?.sourceType ?? (isDemo ? 'DEMONSTRATION' : 'UNAVAILABLE'),
+    qualityStatus: aqiResult?.qualityStatus ?? (isDemo ? 'SYNTHETIC_DEMO' : undefined),
     observationTime: aqiResult?.observationTime,
   };
 }
@@ -508,6 +517,7 @@ export function getResolvedMapMarkerViewModel(
     isDemo: badgeVM.isDemo,
     isMissingData: badgeVM.isMissingData,
     sourceType: badgeVM.sourceType,
+    qualityStatus: badgeVM.qualityStatus,
     observationTime: badgeVM.observationTime,
   };
 }
@@ -538,7 +548,8 @@ export function buildDynamicSelectedPin(
 /**
  * Authoritative Cross-Component Data Consistency Assertion:
  * Verifies strict equality between 3D Globe, Hero Card, Pollutant Table, and GIS Map.
- * Checks AQI, Category, Color, Unit, Provenance, Demo State, and Missing-Data State.
+ * Checks AQI, Category, Color, Unit, Provenance, Demo State, Missing-Data State,
+ * Canonical Location ID, Data-Quality Status, Source Type, and Observation Timestamp.
  */
 export function verifyCrossComponentConsistency(
   globeVM: GlobeBadgeViewModel,
@@ -597,7 +608,15 @@ export function verifyCrossComponentConsistency(
     discrepancies.push(`Unit mismatch between Hero (${heroVM.unit}) and Table (${tableVM.unit})`);
   }
 
-  // 6. Demonstration State Invariance
+  // 6. Provenance Text Invariance
+  if (globeVM.provenanceText && heroVM.provenanceText && globeVM.provenanceText !== heroVM.provenanceText) {
+    discrepancies.push(`Provenance mismatch between Globe ("${globeVM.provenanceText}") and Hero ("${heroVM.provenanceText}")`);
+  }
+  if (heroVM.provenanceText && tableVM.provenanceText && heroVM.provenanceText !== tableVM.provenanceText) {
+    discrepancies.push(`Provenance mismatch between Hero ("${heroVM.provenanceText}") and Table ("${tableVM.provenanceText}")`);
+  }
+
+  // 7. Demonstration State Invariance
   if (globeVM.isDemo !== heroVM.isDemo) {
     discrepancies.push(`Demo mode divergence between Globe (${globeVM.isDemo}) and Hero (${heroVM.isDemo})`);
   }
@@ -605,7 +624,7 @@ export function verifyCrossComponentConsistency(
     discrepancies.push(`Demo mode divergence between Hero (${heroVM.isDemo}) and Map (${mapVM.isDemo})`);
   }
 
-  // 7. Missing-Data Status Invariance
+  // 8. Missing-Data Status Invariance
   if (globeVM.isMissingData !== heroVM.isMissingData) {
     discrepancies.push(`Missing data status mismatch between Globe and Hero`);
   }
@@ -613,12 +632,28 @@ export function verifyCrossComponentConsistency(
     discrepancies.push(`Missing data status mismatch between Hero and Table`);
   }
 
-  // 8. Observation Time Invariance (when both are populated)
+  // 9. Canonical Location ID Invariance (when both are populated)
+  if (globeVM.canonicalLocationId && heroVM.canonicalLocationId && globeVM.canonicalLocationId !== heroVM.canonicalLocationId) {
+    discrepancies.push(`Location identity mismatch between Globe (${globeVM.canonicalLocationId}) and Hero (${heroVM.canonicalLocationId})`);
+  }
+  if (heroVM.canonicalLocationId && tableVM.canonicalLocationId && heroVM.canonicalLocationId !== tableVM.canonicalLocationId) {
+    discrepancies.push(`Location identity mismatch between Hero (${heroVM.canonicalLocationId}) and Table (${tableVM.canonicalLocationId})`);
+  }
+
+  // 10. Data-Quality Status Invariance (when populated)
+  if (globeVM.qualityStatus && heroVM.qualityStatus && globeVM.qualityStatus !== heroVM.qualityStatus) {
+    discrepancies.push(`Data quality status mismatch between Globe (${globeVM.qualityStatus}) and Hero (${heroVM.qualityStatus})`);
+  }
+  if (heroVM.qualityStatus && tableVM.qualityStatus && heroVM.qualityStatus !== tableVM.qualityStatus) {
+    discrepancies.push(`Data quality status mismatch between Hero (${heroVM.qualityStatus}) and Table (${tableVM.qualityStatus})`);
+  }
+
+  // 11. Observation Time Invariance (when both are populated)
   if (heroVM.observationTime && tableVM.observationTime && heroVM.observationTime !== tableVM.observationTime) {
     discrepancies.push(`Observation time mismatch between Hero (${heroVM.observationTime}) and Table (${tableVM.observationTime})`);
   }
 
-  // 9. Source Type Invariance (when both are populated)
+  // 12. Source Type Invariance (when both are populated)
   if (heroVM.sourceType && tableVM.sourceType && heroVM.sourceType !== tableVM.sourceType) {
     discrepancies.push(`Source type mismatch between Hero (${heroVM.sourceType}) and Table (${tableVM.sourceType})`);
   }

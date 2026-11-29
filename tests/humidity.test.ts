@@ -138,7 +138,7 @@ describe('Atmospheric Moisture & Humidity Engine Tests', () => {
       }
     });
 
-    it('falls back safely to calibrated demonstration dataset if API fails', async () => {
+    it('falls back safely to synthetic demonstration dataset if API fails', async () => {
       const originalFetch = global.fetch;
       global.fetch = vi.fn().mockRejectedValue(new Error('Network Offline'));
 

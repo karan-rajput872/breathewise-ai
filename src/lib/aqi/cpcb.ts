@@ -254,9 +254,9 @@ export function calculateCPCBAQI(
       : options;
 
   const dataSource = opts.dataSource || 'Open-Meteo High-Resolution Atmospheric Model Grid';
-  const sourceType = opts.sourceType || (opts.isDemo ? 'UNAVAILABLE' : 'ATMOSPHERIC_MODEL_GRID');
-  const qualityStatus = opts.qualityStatus || (opts.isDemo ? 'CALIBRATED_FALLBACK' : 'ESTIMATED');
-  const freshnessStatus = opts.freshnessStatus || (opts.isDemo ? 'STALE' : 'LIVE');
+  const sourceType = opts.sourceType || (opts.isDemo ? 'DEMONSTRATION' : 'ATMOSPHERIC_MODEL_GRID');
+  const qualityStatus = opts.qualityStatus || (opts.isDemo ? 'SYNTHETIC_DEMO' : 'ESTIMATED');
+  const freshnessStatus = opts.freshnessStatus || (opts.isDemo ? 'OFFLINE' : 'LIVE');
   const isDemo = opts.isDemo ?? false;
   const timestamp = opts.timestamp || new Date().toISOString();
 

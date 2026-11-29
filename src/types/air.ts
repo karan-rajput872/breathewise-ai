@@ -23,7 +23,7 @@ export type DataQualityStatus =
   | 'VERIFIED'
   | 'INDICATIVE'
   | 'ESTIMATED'
-  | 'CALIBRATED_FALLBACK';
+  | 'SYNTHETIC_DEMO';
 
 export type DataFreshnessStatus =
   | 'LIVE'

@@ -98,6 +98,7 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
       dataSource: 'CPCB CAAQMS Terrestrial Station',
       sourceType: 'OFFICIAL_CAAQMS_STATION',
     });
+    cpcbResult.canonicalLocationId = `${delhiLocation.latitude.toFixed(4)},${delhiLocation.longitude.toFixed(4)}`;
 
     const globePresetCity = GLOBAL_MONITORING_CITIES.find(c => c.name.toLowerCase().includes('delhi'))!;
     const globeVM = getResolvedBadgeViewModel(globePresetCity, delhiLocation, cpcbResult, false);
@@ -140,6 +141,30 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     const checkE = verifyCrossComponentConsistency(globeVM, liveHeroWithTime, corruptedTableVM, mapVM);
     expect(checkE.isConsistent).toBe(false);
     expect(checkE.discrepancies.some(d => d.includes('Observation time mismatch'))).toBe(true);
+
+    // Mismatch Case F: Data quality status divergence
+    const corruptedQualityHeroVM = { ...heroVM, qualityStatus: 'INDICATIVE' as const };
+    const checkF = verifyCrossComponentConsistency(globeVM, corruptedQualityHeroVM, tableVM, mapVM);
+    expect(checkF.isConsistent).toBe(false);
+    expect(checkF.discrepancies.some(d => d.includes('Data quality status mismatch'))).toBe(true);
+
+    // Mismatch Case G: Location identity (canonical location ID) divergence
+    const corruptedLocationHeroVM = { ...heroVM, canonicalLocationId: '19.0760,72.8777' };
+    const checkG = verifyCrossComponentConsistency(globeVM, corruptedLocationHeroVM, tableVM, mapVM);
+    expect(checkG.isConsistent).toBe(false);
+    expect(checkG.discrepancies.some(d => d.includes('Location identity mismatch'))).toBe(true);
+
+    // Mismatch Case H: Source type divergence
+    const corruptedSourceHeroVM = { ...heroVM, sourceType: 'VERIFIED_SENSOR' as const };
+    const checkH = verifyCrossComponentConsistency(globeVM, corruptedSourceHeroVM, tableVM, mapVM);
+    expect(checkH.isConsistent).toBe(false);
+    expect(checkH.discrepancies.some(d => d.includes('Source type mismatch'))).toBe(true);
+
+    // Mismatch Case I: Provenance text divergence
+    const corruptedProvenanceHeroVM = { ...heroVM, provenanceText: 'Disparate Sensor Station' };
+    const checkI = verifyCrossComponentConsistency(globeVM, corruptedProvenanceHeroVM, tableVM, mapVM);
+    expect(checkI.isConsistent).toBe(false);
+    expect(checkI.discrepancies.some(d => d.includes('Provenance mismatch'))).toBe(true);
   });
 
   it('3. strictly preserves null without fabricating 85, 0, or 150 when particulate data is absent', () => {
@@ -182,7 +207,7 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     const demoResult = calculateCPCBAQI(samplePollutants, {
       dataSource: 'Simulated Global Reference Model',
       sourceType: 'DEMONSTRATION',
-      qualityStatus: 'CALIBRATED_FALLBACK',
+      qualityStatus: 'SYNTHETIC_DEMO',
       freshnessStatus: 'OFFLINE',
       stationOrGridName: 'Simulated Global Reference Model (Offline)',
     });
@@ -325,14 +350,20 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
   });
 
   it('9. strictly handles missing weather telemetry without fabricating defaults', () => {
-    // Missing weather code must not be 0 ('Clear Sky')
-    expect(interpretWeatherCode(null, null)).toBe('Condition Unavailable');
-    expect(interpretWeatherCode(undefined, null)).toBe('Condition Unavailable');
-    expect(interpretWeatherCode(0, false)).toBe('Clear Sky');
-    expect(interpretWeatherCode(0, true)).toBe('Clear, Low Wind Smog Trap');
-    expect(interpretWeatherCode(1, false)).toBe('Partly Cloudy');
-    expect(interpretWeatherCode(45, false)).toBe('Dense Smog / Atmospheric Inversion Fog');
-    expect(interpretWeatherCode(61, false)).toBe('Rain / Scavenging Deposition Active');
+    // Missing weather code must remain Condition Unavailable
+    expect(interpretWeatherCode(null)).toBe('Condition Unavailable');
+    expect(interpretWeatherCode(undefined)).toBe('Condition Unavailable');
+    // Valid WMO weather code mappings without speculative atmospheric claims
+    expect(interpretWeatherCode(0)).toBe('Clear Sky');
+    expect(interpretWeatherCode(1)).toBe('Mainly Clear');
+    expect(interpretWeatherCode(2)).toBe('Partly Cloudy');
+    expect(interpretWeatherCode(3)).toBe('Overcast');
+    expect(interpretWeatherCode(45)).toBe('Fog / Depositing Rime Fog');
+    expect(interpretWeatherCode(51)).toBe('Drizzle');
+    expect(interpretWeatherCode(61)).toBe('Rain');
+    expect(interpretWeatherCode(71)).toBe('Snow Fall');
+    expect(interpretWeatherCode(80)).toBe('Rain Showers');
+    expect(interpretWeatherCode(95)).toBe('Thunderstorm');
   });
 
   it('10. tests the actual AirDataCoordinator: live fetch, error fallback, race elimination, and recovery', async () => {
@@ -389,6 +420,7 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     expect(failRes.state).not.toBeNull();
     expect(failRes.state!.isDemonstrationData).toBe(true);
     expect(failRes.state!.aqiResult.sourceType).toBe('DEMONSTRATION');
+    expect(failRes.state!.aqiResult.qualityStatus).toBe('SYNTHETIC_DEMO');
     expect(failRes.state!.aqiResult.canonicalLocationId).toBeUndefined(); // Demo data must NEVER be attributed to user coords
     expect(failRes.state!.error).toContain('synthetic demonstration');
 
