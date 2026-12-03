@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #080e21;
+  --background: #050a1b;
   --foreground: #f8fafc;
 
-  /* ─── BREATHEWISE PREMIUM MOTION TOKENS ─── */
-  --motion-micro: 180ms cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-card: 260ms cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-page: 360ms cubic-bezier(0.16, 1, 0.3, 1);
-  --motion-cinematic: 950ms cubic-bezier(0.16, 1, 0.3, 1);
+  /* ─── BREATHEWISE PREMIUM CINEMATIC MOTION TOKENS ─── */
+  --motion-micro: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-card: 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-page: 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-cinematic: 950ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -26,13 +26,13 @@ html {
 
 /* ─── RESTFUL & CINEMATIC MOTION SYSTEM ─── */
 .cinematic-card {
-  transition: transform var(--motion-card), box-shadow var(--motion-card), border-color var(--motion-card);
+  transition: transform var(--motion-card), box-shadow var(--motion-card), border-color var(--motion-card), background-color var(--motion-card);
   will-change: transform, box-shadow;
 }
 
 .cinematic-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.7), 0 0 18px 0 rgba(56, 189, 248, 0.08);
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.65), 0 0 20px 0 rgba(56, 189, 248, 0.08);
 }
 
 .cinematic-interactive {
@@ -40,14 +40,14 @@ html {
 }
 
 .cinematic-interactive:active {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 
-/* Restrained scroll reveals */
+/* Restrained scroll & page entrance reveals */
 @keyframes cinematicFadeIn {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(10px);
   }
   to {
     opacity: 1;
@@ -56,7 +56,7 @@ html {
 }
 
 .animate-cinematic-in {
-  animation: cinematicFadeIn var(--motion-page) forwards;
+  animation: cinematicFadeIn var(--motion-page) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -72,7 +72,7 @@ html {
 }
 
 body {
-  background-color: #080e21;
+  background-color: #050a1b;
   color: #f8fafc;
   overflow-x: hidden;
 }
@@ -84,13 +84,13 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #060b18;
+  background: #050a1b;
 }
 
 ::-webkit-scrollbar-thumb {
   background: #1e293b;
   border-radius: 4px;
-  border: 2px solid #060b18;
+  border: 2px solid #050a1b;
   transition: background var(--motion-micro);
 }
 
@@ -98,26 +98,26 @@ body {
   background: #38bdf8;
 }
 
-/* ─── PLANETARY MISSION CONTROL DESIGN TOKENS & UTILITIES ─── */
+/* ─── PLANETARY MISSION CONTROL GLASSMORPHISM TOKENS ─── */
 .mission-panel {
-  background: rgba(6, 12, 28, 0.72);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(56, 189, 248, 0.14);
-  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  background: rgba(11, 19, 43, 0.68);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 32px 0 rgba(2, 6, 23, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
 }
 
 .mission-panel-glow {
-  background: rgba(6, 12, 28, 0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  border: 1px solid rgba(45, 212, 191, 0.22);
-  box-shadow: 0 12px 40px -10px rgba(0, 0, 0, 0.7), 0 0 24px -4px rgba(45, 212, 191, 0.12), inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+  background: linear-gradient(145deg, rgba(11, 19, 43, 0.84) 0%, rgba(7, 13, 32, 0.88) 100%);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: 0 16px 48px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
 }
 
 .orbital-divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.28) 30%, rgba(45, 212, 191, 0.28) 70%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.24) 30%, rgba(99, 102, 241, 0.24) 70%, transparent 100%);
 }
 
 .telemetry-tag {
@@ -137,8 +137,8 @@ body {
   left: -1px;
   width: 8px;
   height: 8px;
-  border-top: 2px solid rgba(56, 189, 248, 0.6);
-  border-left: 2px solid rgba(56, 189, 248, 0.6);
+  border-top: 1.5px solid rgba(56, 189, 248, 0.4);
+  border-left: 1.5px solid rgba(56, 189, 248, 0.4);
   pointer-events: none;
 }
 .hud-bracket::after {
@@ -148,8 +148,8 @@ body {
   right: -1px;
   width: 8px;
   height: 8px;
-  border-bottom: 2px solid rgba(56, 189, 248, 0.6);
-  border-right: 2px solid rgba(56, 189, 248, 0.6);
+  border-bottom: 1.5px solid rgba(56, 189, 248, 0.4);
+  border-right: 1.5px solid rgba(56, 189, 248, 0.4);
   pointer-events: none;
 }
 
