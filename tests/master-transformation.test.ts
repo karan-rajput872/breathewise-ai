@@ -26,9 +26,10 @@ describe('Final Master Transformation Verification', () => {
     // Verify cloud twilight illumination
     expect(content).toContain('cloudTwilight');
 
-    // Verify cinematic motion damping
-    expect(content).toContain('diffY * 0.048');
-    expect(content).toContain('0.0009'); // Slower planetary rotation
+    // Verify frame-rate-independent delta-time cinematic motion damping
+    expect(content).toContain('Math.exp(-');
+    expect(content).toContain('EARTH_ROTATION_RAD_PER_SEC = 0.012');
+    expect(content).toContain('CLOUD_ROTATION_RAD_PER_SEC = 0.004');
   });
 
   it('2. verifies motion tokens and accessible reduced motion in globals.css', () => {

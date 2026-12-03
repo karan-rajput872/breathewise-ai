@@ -26,15 +26,15 @@ export default function HomePage() {
       </section>
 
       {/* ─── COMMAND CONSOLE STAGE 02: LOCALIZED ATMOSPHERIC CHEMISTRY & AIR QUALITY ─── */}
-      <section className="space-y-6 pt-2">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <section className="space-y-6 pt-2 animate-cinematic-in">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2.5">
-            <Radio className="w-4 h-4 text-cyan-400" />
+            <Radio className="w-4 h-4 text-sky-400" />
             <h2 className="text-sm font-bold text-white uppercase tracking-widest">
               Atmospheric Telemetry & Chemical Species Matrix
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/20">
+          <span className="text-[11px] font-mono text-sky-300 bg-sky-500/10 px-2.5 py-0.5 rounded-full border border-sky-500/20">
             CPCB 2014 Protocol
           </span>
         </div>
@@ -44,8 +44,8 @@ export default function HomePage() {
       </section>
 
       {/* ─── COMMAND CONSOLE STAGE 03: 24-HOUR DIURNAL DISPERSION & INVERSION PREDICTOR ─── */}
-      <section className="space-y-4 pt-2">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <section className="space-y-4 pt-2 animate-cinematic-in">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2.5">
             <BarChart3 className="w-4 h-4 text-teal-400" />
             <h2 className="text-sm font-bold text-white uppercase tracking-widest">
@@ -61,15 +61,15 @@ export default function HomePage() {
       </section>
 
       {/* ─── COMMAND CONSOLE STAGE 04: ATMOSPHERIC MOISTURE & HYGROSCOPIC DYNAMICS ─── */}
-      <section className="space-y-4 pt-2">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <section className="space-y-4 pt-2 animate-cinematic-in">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2.5">
-            <Droplets className="w-4 h-4 text-cyan-400" />
+            <Droplets className="w-4 h-4 text-sky-400" />
             <h2 className="text-sm font-bold text-white uppercase tracking-widest">
               Atmospheric Moisture, Dew Point & Thermodynamic Saturation
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 px-2.5 py-0.5 rounded-full border border-cyan-500/20">
+          <span className="text-[11px] font-mono text-sky-300 bg-sky-500/10 px-2.5 py-0.5 rounded-full border border-sky-500/20">
             Sonntag90 Physics
           </span>
         </div>
@@ -78,8 +78,8 @@ export default function HomePage() {
       </section>
 
       {/* ─── COMMAND CONSOLE STAGE 05: HOUSEHOLD HEALTH DEFENSE & SUSTAINABILITY ─── */}
-      <section className="space-y-6 pt-2">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-3">
+      <section className="space-y-6 pt-2 animate-cinematic-in">
+        <div className="flex items-center justify-between border-b border-white/[0.08] pb-3">
           <div className="flex items-center gap-2.5">
             <ShieldCheck className="w-4 h-4 text-emerald-400" />
             <h2 className="text-sm font-bold text-white uppercase tracking-widest">

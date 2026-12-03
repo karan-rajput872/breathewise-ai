@@ -20,18 +20,18 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className={`${inter.className} bg-[#030712] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-cyan-500/30 selection:text-cyan-200 relative overflow-x-hidden`}>
-        {/* Deep Space Background with Atmospheric Scatter Gradients */}
+      <body className={`${inter.className} bg-[#050a1b] text-slate-100 min-h-screen flex flex-col antialiased selection:bg-sky-500/30 selection:text-sky-200 relative overflow-x-hidden`}>
+        {/* Deep Midnight Navy Space Backdrop with Controlled Ambient Indigo & Cyan Lighting */}
         <div className="fixed inset-0 pointer-events-none z-0">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-20%,rgba(14,116,144,0.18),rgba(2,6,23,0)_70%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_80%_120%,rgba(16,185,129,0.08),rgba(2,6,23,0)_60%)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_80%,rgba(99,102,241,0.06),transparent_50%)]" />
-          {/* Subtle Orbital Coordinate Grid Scanlines */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_55%_at_65%_15%,rgba(37,99,235,0.16),rgba(5,10,27,0)_70%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_15%_10%,rgba(99,102,241,0.12),rgba(5,10,27,0)_65%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_80%_90%,rgba(14,165,233,0.08),rgba(5,10,27,0)_60%)]" />
+          {/* Subtle Vertical & Orbital Coordinate Grid */}
           <div
-            className="absolute inset-0 opacity-[0.035]"
+            className="absolute inset-0 opacity-[0.03]"
             style={{
-              backgroundImage: 'linear-gradient(rgba(56, 189, 248, 0.4) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.4) 1px, transparent 1px)',
-              backgroundSize: '64px 64px'
+              backgroundImage: 'linear-gradient(rgba(148, 163, 184, 0.35) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.35) 1px, transparent 1px)',
+              backgroundSize: '56px 56px'
             }}
           />
         </div>
@@ -41,7 +41,7 @@ export default function RootLayout({
             <div className="relative z-10 flex flex-col min-h-screen">
               <a
                 href="#main-content"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-cyan-400 focus:text-slate-950 focus:font-bold focus:rounded-xl shadow-2xl focus:outline-none focus:ring-2 focus:ring-cyan-300 transition-all"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-sky-400 focus:text-slate-950 focus:font-bold focus:rounded-xl shadow-2xl focus:outline-none focus:ring-2 focus:ring-sky-300 transition-all"
               >
                 Skip to main content
               </a>
