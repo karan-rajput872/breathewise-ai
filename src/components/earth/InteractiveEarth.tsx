@@ -34,10 +34,11 @@ const EARTH_ROTATION_RAD_PER_SEC = 0.012;
 const CLOUD_ROTATION_RAD_PER_SEC = 0.004;
 
 // Exponential damping rates (1/sec)
-const CAMERA_ZOOM_DAMPING = 5.2;
-const FOCUS_TRANSITION_DAMPING = 2.6;
-const DRAG_INERTIA_DAMPING = 7.5;
-const AUTO_ROTATE_RAMP_DAMPING = 1.6;
+const CAMERA_ZOOM_DAMPING = 4.6;
+const FOCUS_TRANSITION_DAMPING = 2.4;
+const DRAG_FOLLOW_DAMPING = 16.0;
+const DRAG_INERTIA_DAMPING = 4.2;
+const AUTO_ROTATE_RAMP_DAMPING = 1.4;
 
 // ─── SHADERS: PHOTOREALISTIC EARTH SURFACE WITH DAY/NIGHT & OCEAN SPECULARITY ───
 const earthVertexShader = `
@@ -523,12 +524,14 @@ export default function InteractiveEarth() {
     globeGroup.rotation.y = targetRotYRef.current;
     globeGroup.rotation.x = targetRotXRef.current;
 
-    // 10. Unified Pointer Interaction with Pointer Capture & Inertia
+    // 10. Unified Pointer Interaction with Pointer Capture, Damped Following & Smooth Inertia
     let activePointerId: number | null = null;
     let dragStartPos = { x: 0, y: 0 };
     let dragStartTime = 0;
     let previousPointerPos = { x: 0, y: 0 };
     let lastMoveTime = 0;
+    let dragTargetRotX = globeGroup.rotation.x;
+    let dragTargetRotY = globeGroup.rotation.y;
     const raycaster = new THREE.Raycaster();
     const mouseNDC = new THREE.Vector2();
 
@@ -540,6 +543,8 @@ export default function InteractiveEarth() {
       isRotatingRef.current = false;
       autoRotateBlendRef.current = 0;
       dragVelocityRef.current = { x: 0, y: 0 };
+      dragTargetRotX = globeGroup.rotation.x;
+      dragTargetRotY = globeGroup.rotation.y;
 
       dragStartPos = { x: e.clientX, y: e.clientY };
       previousPointerPos = { x: e.clientX, y: e.clientY };
@@ -556,20 +561,24 @@ export default function InteractiveEarth() {
     const onPointerMove = (e: PointerEvent) => {
       if (activePointerId !== e.pointerId || !isUserInteractingRef.current) return;
       const now = performance.now();
-      const dtMove = Math.max(0.004, (now - lastMoveTime) / 1000);
+      const dtMove = Math.max(0.008, (now - lastMoveTime) / 1000);
 
       const deltaX = e.clientX - previousPointerPos.x;
       const deltaY = e.clientY - previousPointerPos.y;
 
-      const rotStepY = deltaX * 0.0045;
-      const rotStepX = deltaY * 0.0045;
+      // Symmetric zoom-proportional sensitivity for horizontal & vertical dragging
+      const sensitivity = 0.0042 * (camera.position.z / 238);
+      const rotStepY = deltaX * sensitivity;
+      const rotStepX = deltaY * sensitivity;
 
-      globeGroup.rotation.y += rotStepY;
-      globeGroup.rotation.x = Math.max(-0.6, Math.min(0.6, globeGroup.rotation.x + rotStepX));
+      dragTargetRotY += rotStepY;
+      dragTargetRotX = Math.max(-1.15, Math.min(1.15, dragTargetRotX + rotStepX));
 
-      // Record smoothed angular velocity for inertia after release
-      dragVelocityRef.current.y = Math.max(-1.8, Math.min(1.8, rotStepY / dtMove));
-      dragVelocityRef.current.x = Math.max(-1.2, Math.min(1.2, rotStepX / dtMove));
+      // Low-pass filtered angular velocity prevents release jitter or opposite-direction flicks
+      const instVelY = Math.max(-2.2, Math.min(2.2, rotStepY / dtMove));
+      const instVelX = Math.max(-1.6, Math.min(1.6, rotStepX / dtMove));
+      dragVelocityRef.current.y = dragVelocityRef.current.y * 0.65 + instVelY * 0.35;
+      dragVelocityRef.current.x = dragVelocityRef.current.x * 0.65 + instVelX * 0.35;
 
       previousPointerPos = { x: e.clientX, y: e.clientY };
       lastMoveTime = now;
@@ -579,6 +588,11 @@ export default function InteractiveEarth() {
       if (activePointerId !== e.pointerId) return;
       activePointerId = null;
       isUserInteractingRef.current = false;
+
+      // Zero out inertia if pointer paused before release
+      if (performance.now() - lastMoveTime > 70) {
+        dragVelocityRef.current = { x: 0, y: 0 };
+      }
 
       try {
         if (container.hasPointerCapture(e.pointerId)) {
@@ -691,7 +705,7 @@ export default function InteractiveEarth() {
         camera.position.z = targetCameraZRef.current;
       }
 
-      // 2. Globe Rotation State Machine (Quaternion Slerp Focus vs Manual Drag Inertia vs Slow Auto-Rotation)
+      // 2. Globe Rotation State Machine (Quaternion Slerp Focus vs Damped Drag vs Smooth Inertia vs Slow Auto-Rotation)
       if (isTransitioningRef.current) {
         const rotAlpha = 1 - Math.exp(-FOCUS_TRANSITION_DAMPING * dt);
         globeGroup.quaternion.slerp(targetQuatRef.current, rotAlpha);
@@ -703,13 +717,17 @@ export default function InteractiveEarth() {
         if (globeGroup.quaternion.angleTo(targetQuatRef.current) < 0.0012) {
           isTransitioningRef.current = false;
         }
-      } else if (!isUserInteractingRef.current) {
+      } else if (isUserInteractingRef.current) {
+        const dragAlpha = 1 - Math.exp(-DRAG_FOLLOW_DAMPING * dt);
+        globeGroup.rotation.y += (dragTargetRotY - globeGroup.rotation.y) * dragAlpha;
+        globeGroup.rotation.x += (dragTargetRotX - globeGroup.rotation.x) * dragAlpha;
+      } else {
         // Apply smooth inertia damping after pointer release
         const velY = dragVelocityRef.current.y;
         const velX = dragVelocityRef.current.x;
         if (Math.abs(velY) > 0.002 || Math.abs(velX) > 0.002) {
           globeGroup.rotation.y += velY * dt;
-          globeGroup.rotation.x = Math.max(-0.6, Math.min(0.6, globeGroup.rotation.x + velX * dt));
+          globeGroup.rotation.x = Math.max(-1.15, Math.min(1.15, globeGroup.rotation.x + velX * dt));
           const decay = Math.exp(-DRAG_INERTIA_DAMPING * dt);
           dragVelocityRef.current.y *= decay;
           dragVelocityRef.current.x *= decay;
