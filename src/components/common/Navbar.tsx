@@ -4,21 +4,22 @@ import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
-  Globe2,
-  Compass,
-  CalendarCheck2,
-  Home,
-  Users2,
-  Leaf,
-  Bot,
-  Settings,
+  Wind,
   MapPin,
   Menu,
   X,
   Search,
   RefreshCw,
   AlertCircle,
-  ChevronDown
+  ChevronDown,
+  Shield,
+  Compass,
+  Calendar,
+  Home,
+  MessageSquare,
+  Sliders,
+  FileText,
+  Leaf,
 } from 'lucide-react';
 import { useAirData, LocationSearchResult } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
@@ -39,20 +40,21 @@ export function Navbar() {
   const searchBoxRef = useRef<HTMLDivElement>(null);
 
   const primaryLinks = [
-    { href: '/', label: 'Air Quality', icon: Globe2 },
-    { href: '/explorer', label: 'Air Monitors', icon: Compass },
-    { href: '/planner', label: 'Planner', icon: CalendarCheck2 },
-    { href: '/indoor', label: 'Indoor', icon: Home },
-    { href: '/family', label: 'Family', icon: Users2 },
+    { href: '/', label: 'Overview', icon: Wind },
+    { href: '/explorer', label: 'Explore map', icon: Compass },
+    { href: '/family', label: 'Family guidance', icon: Shield },
+    { href: '/verification', label: 'About & data', icon: FileText },
   ];
 
-  const secondaryLinks = [
-    { href: '/simulator', label: 'Simulation Lab', icon: Leaf },
-    { href: '/advisor', label: 'AI Advisor', icon: Bot },
-    { href: '/settings', label: 'Settings', icon: Settings },
+  const toolLinks = [
+    { href: '/planner', label: 'Day planner', icon: Calendar },
+    { href: '/indoor', label: 'Indoor air', icon: Home },
+    { href: '/simulator', label: 'Commute simulator', icon: Leaf },
+    { href: '/advisor', label: 'Ask AI advisor', icon: MessageSquare },
+    { href: '/settings', label: 'Settings', icon: Sliders },
   ];
 
-  const allModules = [...primaryLinks, ...secondaryLinks];
+  const allLinks = [...primaryLinks, ...toolLinks];
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -92,22 +94,40 @@ export function Navbar() {
     });
     setSearchQuery('');
     setShowDropdown(false);
+    setMobileMenuOpen(false);
   };
 
   return (
-    <header className="sticky top-0 z-50 bg-[#050a1b]/80 backdrop-blur-xl border-b border-white/[0.06] text-slate-100 transition-colors duration-300">
-      {/* Top Banner if Demonstration Mode is Active */}
+    <header className="sticky top-0 z-50 bg-[#faf9f6]/95 backdrop-blur-md border-b border-slate-200 text-slate-900">
+      {/* Demonstration Data Notice */}
       {isDemonstrationData && (
-        <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-1.5 text-xs text-amber-200 flex items-center justify-center gap-2">
-          <AlertCircle className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span><strong>DEMONSTRATION DATA ACTIVE:</strong> Live atmospheric feeds unreachable. Synthetic illustrative demonstration model active for review.</span>
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-center gap-2">
+          <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+          <span>
+            <strong>Illustrative sample data:</strong> Live air-quality feeds are temporarily unreachable. Showing sample reference values rather than live local readings.
+          </span>
         </div>
       )}
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-18 py-3 gap-4">
-          {/* ─── LEFT: MINIMAL PRIMARY NAVIGATION LINKS (DESKTOP) ─── */}
-          <nav aria-label="Primary Navigation" className="hidden xl:flex items-center space-x-1 text-[13px]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-4">
+          {/* Brand Logo */}
+          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+            <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center shadow-sm group-hover:bg-teal-800 transition-colors">
+              <Wind className="w-5 h-5" />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-base font-bold tracking-tight text-slate-900 leading-tight">
+                BreatheWise AI
+              </span>
+              <span className="text-[11px] text-slate-500 leading-tight hidden sm:block">
+                Air quality for your family
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Navigation */}
+          <nav aria-label="Primary Navigation" className="hidden lg:flex items-center gap-1 text-sm">
             {primaryLinks.map((item) => {
               const isActive = pathname === item.href;
               return (
@@ -115,101 +135,32 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`px-3 py-1.5 rounded-full font-medium transition-all duration-300 ${isActive
-                      ? 'text-white bg-white/10 shadow-sm'
-                      : 'text-slate-400 hover:text-white hover:bg-white/[0.05]'
+                  className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${isActive
+                      ? 'bg-teal-50 text-teal-800 font-semibold'
+                      : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
                     }`}
                 >
                   {item.label}
                 </Link>
               );
             })}
-          </nav>
 
-          {/* ─── CENTER / LEFT BRAND LOGO: BREATHEWISE AI ─── */}
-          <div className="flex items-center">
-            <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="relative w-8 h-8 rounded-full bg-gradient-to-tr from-sky-400 via-blue-500 to-indigo-500 p-[1.5px] shadow-[0_0_16px_rgba(56,189,248,0.35)] group-hover:scale-105 transition-transform duration-300 flex items-center justify-center">
-                <div className="w-full h-full rounded-full bg-[#050a1b] flex items-center justify-center">
-                  <div className="w-3 h-3 rounded-full bg-gradient-to-tr from-sky-300 to-white shadow-[0_0_8px_#38bdf8]" />
-                </div>
-              </div>
-              <div className="flex flex-col">
-                <span className="text-lg font-bold tracking-tight text-white leading-none">
-                  BreatheWise <span className="text-sky-400 font-semibold">AI</span>
-                </span>
-                <span className="text-[9px] text-slate-400 tracking-widest uppercase mt-0.5 hidden sm:block">
-                  Environmental Intelligence
-                </span>
-              </div>
-            </Link>
-          </div>
-
-          {/* ─── RIGHT SECTION: SEARCH, TOOLS, & CTA ─── */}
-          <div className="hidden lg:flex items-center gap-2.5">
-            {/* Compact Search Bar */}
-            <div ref={searchBoxRef} className="relative w-44 xl:w-48">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Search global city..."
-                aria-label="Search global monitoring locations"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                onFocus={() => searchQuery.length >= 2 && setShowDropdown(true)}
-                className="w-full pl-8 pr-3 py-1.5 text-xs rounded-full bg-white/[0.05] border border-white/10 text-slate-100 placeholder-slate-400 focus:outline-none focus:border-sky-400/70 focus:bg-white/[0.08] transition-all duration-300"
-              />
-              {isSearching && (
-                <RefreshCw className="w-3 h-3 text-sky-400 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
-              )}
-
-              {/* Dropdown Results */}
-              {showDropdown && searchResults.length > 0 && (
-                <div role="listbox" aria-label="Search suggestions" className="absolute top-full mt-2 w-64 right-0 bg-[#0b132b]/95 border border-white/15 rounded-2xl shadow-2xl py-1.5 z-50 backdrop-blur-xl">
-                  {searchResults.map((r, idx) => (
-                    <button
-                      key={`${r.id || idx}`}
-                      role="option"
-                      aria-selected={false}
-                      onClick={() => handleSelectResult(r)}
-                      className="w-full text-left px-3.5 py-2 text-xs text-slate-200 hover:bg-sky-500/20 flex items-center justify-between border-b border-white/5 last:border-0 transition-colors"
-                    >
-                      <span className="font-semibold text-white">{r.name}</span>
-                      <span className="text-[10px] text-sky-300 font-mono">{r.country}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Active Node Location Pill */}
-            <div className="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/10 text-xs">
-              <MapPin className="w-3.5 h-3.5 text-sky-400" />
-              <span className="font-medium text-slate-200 max-w-[96px] truncate">{profile.location.displayName.split(',')[0]}</span>
+            {/* More Tools Dropdown */}
+            <div ref={moreMenuRef} className="relative">
               <button
-                onClick={() => refreshData()}
-                disabled={isLoading}
-                aria-label="Refresh atmospheric telemetry"
-                title="Refresh atmospheric telemetry"
-                className="p-0.5 rounded-full hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
-              >
-                <RefreshCw className={`w-3 h-3 ${isLoading ? 'animate-spin text-sky-400' : ''}`} />
-              </button>
-            </div>
-
-            {/* Secondary Routes (Advisor, Simulator, Settings) */}
-            <div ref={moreMenuRef} className="relative hidden xl:block">
-              <button
+                type="button"
                 onClick={() => setMoreMenuOpen((prev) => !prev)}
                 aria-expanded={moreMenuOpen}
-                className="flex items-center gap-1 px-3 py-1.5 rounded-full text-[13px] font-medium text-slate-300 hover:text-white hover:bg-white/[0.05] transition-colors"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
               >
                 <span>Tools</span>
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${moreMenuOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-150 ${moreMenuOpen ? 'rotate-180' : ''}`}
+                />
               </button>
               {moreMenuOpen && (
-                <div className="absolute right-0 mt-2 w-48 rounded-2xl bg-[#0b132b]/95 border border-white/15 shadow-2xl py-1.5 z-50 backdrop-blur-xl">
-                  {secondaryLinks.map((item) => {
+                <div className="absolute left-0 mt-2 w-52 rounded-xl bg-white border border-slate-200 shadow-lg py-1.5 z-50">
+                  {toolLinks.map((item) => {
                     const Icon = item.icon;
                     const isActive = pathname === item.href;
                     return (
@@ -217,10 +168,12 @@ export function Navbar() {
                         key={item.href}
                         href={item.href}
                         onClick={() => setMoreMenuOpen(false)}
-                        className={`flex items-center gap-2.5 px-3.5 py-2 text-xs transition-colors ${isActive ? 'text-sky-300 bg-sky-500/10 font-semibold' : 'text-slate-300 hover:text-white hover:bg-white/5'
+                        className={`flex items-center gap-2.5 px-3.5 py-2 text-sm transition-colors ${isActive
+                            ? 'bg-teal-50 text-teal-800 font-semibold'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                           }`}
                       >
-                        <Icon className="w-3.5 h-3.5 text-sky-400" />
+                        <Icon className="w-4 h-4 text-teal-700" />
                         <span>{item.label}</span>
                       </Link>
                     );
@@ -228,79 +181,118 @@ export function Navbar() {
                 </div>
               )}
             </div>
+          </nav>
 
-            {/* Elegant White Pill CTA */}
-            <Link
-              href="/advisor"
-              className="px-4 py-2 rounded-full bg-white hover:bg-slate-100 text-slate-950 font-semibold text-xs shadow-lg shadow-white/10 transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] flex items-center gap-1.5"
-            >
-              <Bot className="w-3.5 h-3.5 text-blue-600" />
-              <span>AI Advisor</span>
-            </Link>
+          {/* Desktop Location Search & Current City */}
+          <div className="hidden lg:flex items-center gap-2.5">
+            <div ref={searchBoxRef} className="relative w-48 xl:w-56">
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search global city..."
+                aria-label="Search global monitoring locations"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onFocus={() => searchQuery.length >= 2 && setShowDropdown(true)}
+                className="w-full pl-9 pr-8 py-1.5 text-sm rounded-lg bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition-colors"
+              />
+              {isSearching && (
+                <RefreshCw className="w-3.5 h-3.5 text-teal-600 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+              )}
+
+              {showDropdown && searchResults.length > 0 && (
+                <div
+                  role="listbox"
+                  aria-label="Search suggestions"
+                  className="absolute top-full mt-1.5 w-64 right-0 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50"
+                >
+                  {searchResults.map((r, idx) => (
+                    <button
+                      key={`${r.id || idx}`}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      onClick={() => handleSelectResult(r)}
+                      className="w-full text-left px-3.5 py-2 text-sm text-slate-800 hover:bg-teal-50 flex items-center justify-between border-b border-slate-100 last:border-0 transition-colors"
+                    >
+                      <span className="font-medium text-slate-900">{r.name}</span>
+                      <span className="text-xs text-slate-500">{r.country}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-sm text-slate-700">
+              <MapPin className="w-3.5 h-3.5 text-teal-700 shrink-0" />
+              <span className="font-medium max-w-[110px] truncate">
+                {profile.location.displayName.split(',')[0]}
+              </span>
+              <button
+                type="button"
+                onClick={() => refreshData()}
+                disabled={isLoading}
+                aria-label="Refresh air quality reading"
+                title="Refresh air quality reading"
+                className="p-1 rounded-md hover:bg-slate-100 text-slate-500 hover:text-slate-900 transition-colors"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin text-teal-700' : ''}`} />
+              </button>
+            </div>
           </div>
 
-          {/* Mobile Menu Toggle Button */}
-          <div className="flex lg:hidden items-center gap-3">
+          {/* Mobile Controls */}
+          <div className="flex lg:hidden items-center gap-2.5">
             {aqiResult?.aqi !== null && aqiResult?.aqi !== undefined && (
-              <span
-                className="px-2.5 py-1 rounded-full text-xs font-black text-slate-950 shadow-md"
-                style={{ backgroundColor: aqiResult.colorCode }}
-              >
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-800 border border-slate-200">
                 AQI {aqiResult.aqi}
               </span>
             )}
             <button
+              type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-expanded={mobileMenuOpen}
               aria-label="Toggle Navigation Drawer"
-              className="p-2 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 transition-colors border border-white/10"
+              className="p-2 rounded-lg text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors"
             >
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
-          </div>
-        </div>
-
-        {/* Tablet Sub-Nav Bar (1024px - 1279px) */}
-        <div className="hidden lg:flex xl:hidden items-center justify-between py-2 border-t border-white/[0.06] text-xs">
-          <div className="flex items-center space-x-1">
-            {allModules.map((link) => {
-              const Icon = link.icon;
-              const isActive = pathname === link.href;
-              return (
-                <Link
-                  key={link.href}
-                  href={link.href}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-full font-medium transition-all ${isActive
-                      ? 'bg-white/10 text-white font-semibold'
-                      : 'text-slate-400 hover:text-white hover:bg-white/5'
-                    }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span>{link.label}</span>
-                </Link>
-              );
-            })}
           </div>
         </div>
       </div>
 
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-white/10 bg-[#050a1b]/95 backdrop-blur-xl px-4 pt-4 pb-6 space-y-4 shadow-2xl">
+        <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-4 pb-6 space-y-4 shadow-lg">
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               placeholder="Search global city..."
               aria-label="Search global monitoring locations"
               value={searchQuery}
               onChange={handleSearchChange}
-              className="w-full pl-8 pr-3 py-2 text-xs rounded-xl bg-white/[0.06] border border-white/10 text-slate-100"
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-slate-50 border border-slate-300 text-slate-900"
             />
+            {showDropdown && searchResults.length > 0 && (
+              <div className="mt-1.5 bg-white border border-slate-200 rounded-lg shadow-md divide-y divide-slate-100">
+                {searchResults.map((r, idx) => (
+                  <button
+                    key={`${r.id || idx}`}
+                    type="button"
+                    onClick={() => handleSelectResult(r)}
+                    className="w-full text-left px-3 py-2 text-sm text-slate-800 hover:bg-teal-50 flex items-center justify-between"
+                  >
+                    <span className="font-medium">{r.name}</span>
+                    <span className="text-xs text-slate-500">{r.country}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            {allModules.map((link) => {
+            {allLinks.map((link) => {
               const Icon = link.icon;
               const isActive = pathname === link.href;
               return (
@@ -309,26 +301,16 @@ export function Navbar() {
                   href={link.href}
                   aria-current={isActive ? 'page' : undefined}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-medium transition-colors ${isActive
-                      ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/40'
-                      : 'bg-white/[0.04] text-slate-300 hover:bg-white/10'
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${isActive
+                      ? 'bg-teal-50 text-teal-800 font-semibold border border-teal-200'
+                      : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
                     }`}
                 >
-                  <Icon className="w-4 h-4 text-sky-400" />
-                  <span>{link.label}</span>
+                  <Icon className="w-4 h-4 text-teal-700 shrink-0" />
+                  <span className="truncate">{link.label}</span>
                 </Link>
               );
             })}
-          </div>
-
-          <div className="pt-2">
-            <Link
-              href="/advisor"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full py-2.5 rounded-full bg-white text-slate-950 font-bold text-center text-xs shadow-lg"
-            >
-              Consult Grounded AI Advisor
-            </Link>
           </div>
         </div>
       )}

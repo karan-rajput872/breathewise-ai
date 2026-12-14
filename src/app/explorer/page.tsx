@@ -4,7 +4,7 @@ import React, { useState, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
-import { getResolvedMapMarkerViewModel } from '../../lib/environmental-data/selectors';
+import { getResolvedMapMarkerViewModel, isLocationSelected } from '../../lib/environmental-data/selectors';
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
 import { POLLUTANT_LAYERS, PollutantLayerId } from '../../lib/gis/pollutantLayers';
 import { TILE_PROVIDERS, TileProvider } from '../../lib/gis/tileProviders';
@@ -21,9 +21,9 @@ import {
 const ClientMap = dynamic(() => import('../../components/map/LeafletAirMap'), {
   ssr: false,
   loading: () => (
-    <div className="w-full h-[620px] rounded-3xl bg-slate-950/90 border border-slate-800 flex flex-col items-center justify-center text-slate-400 text-xs animate-pulse space-y-3">
-      <Compass className="w-8 h-8 animate-spin text-teal-400" />
-      <span>Loading Esri World Dark Gray Canvas & Environmental Telemetry Layer...</span>
+    <div className="w-full h-[580px] rounded-2xl bg-slate-900 flex flex-col items-center justify-center text-slate-300 text-xs animate-pulse space-y-3">
+      <Compass className="w-7 h-7 animate-spin text-teal-400" />
+      <span>Loading interactive air quality map...</span>
     </div>
   ),
 });
@@ -51,7 +51,6 @@ export default function ExplorerPage() {
   const activeLayerConfig = POLLUTANT_LAYERS[activePollutantView] || POLLUTANT_LAYERS.aqi;
   const legend = activeLayerConfig.legend;
 
-  // Filter global cities based on search
   const filteredCities = GLOBAL_MONITORING_CITIES.filter(
     (c) =>
       c.name.toLowerCase().includes(searchFilter.toLowerCase()) ||
@@ -69,75 +68,66 @@ export default function ExplorerPage() {
 
   return (
     <div className="space-y-6">
-      {/* ─── HEADER BANNER: PLANETARY GIS & ORBITAL OBSERVABILITY ─── */}
-      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="space-y-2 max-w-2xl relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
-            <Compass className="w-3.5 h-3.5 text-cyan-400 animate-spin" style={{ animationDuration: '12s' }} />
-            <span>Mission Control • Terrestrial GIS Cartography</span>
+      {/* Header Banner */}
+      <div className="bw-card rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-semibold">
+            <Compass className="w-3.5 h-3.5 text-teal-700" />
+            <span>Explore Air Quality Map</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            Planetary Air Quality GIS & Cartographic Observability
+          <h1 className="text-3xl sm:text-4xl font-bold text-slate-900 tracking-tight">
+            Interactive Air Quality Map
           </h1>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Correlating regional aerosol transport, chemical species dispersion, and terrestrial monitor coordinates on dark cartographic basemaps. Differentiating verified ground observations from 11 km grid reanalysis models.
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Compare air quality and individual pollutants across cities. Select any city from the list or map to view its latest reading and source details.
           </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
-            <span>ORBITAL SENSORS: ONLINE</span>
-            <span>•</span>
-            <span>GRID: WGS-84 / SPHEROID</span>
-            <span>•</span>
-            <span>ATMOSPHERE: COPERNICUS / CPCB</span>
-          </div>
         </div>
 
-        {/* Selected Coordinate & Data Provenance Box */}
-        <div className="mission-panel rounded-2xl p-4 text-xs space-y-2 shrink-0 min-w-[240px] border border-cyan-500/30">
-          <div className="flex items-center justify-between text-[11px] text-slate-400">
-            <span className="telemetry-tag text-slate-400">Target Focus:</span>
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
+        {/* Selected Location Box */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5 shrink-0 min-w-[240px]">
+          <div className="flex items-center justify-between text-slate-500">
+            <span className="font-semibold">Selected location</span>
+            <span className="px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 font-semibold text-[10px]">
+              {mapVM.displayAqiText} AQI
+            </span>
           </div>
-          <span className="font-bold text-white text-sm block truncate">{profile.location.displayName}</span>
-          <div className="font-mono text-cyan-300 text-xs font-semibold pt-1.5 border-t border-cyan-500/20 flex items-center justify-between">
-            <span>Lat: {profile.location.latitude.toFixed(2)}°</span>
-            <span>Lon: {profile.location.longitude.toFixed(2)}°</span>
+          <span className="font-bold text-slate-900 text-sm block truncate">{profile.location.displayName}</span>
+          <div className="text-slate-600 pt-1 border-t border-slate-200 flex items-center justify-between text-[11px]">
+            <span>Lat {profile.location.latitude.toFixed(2)}°</span>
+            <span>Lon {profile.location.longitude.toFixed(2)}°</span>
           </div>
-          <div className="text-[10px] text-slate-400 pt-0.5">
-            {profile.location.country.toLowerCase() === 'india'
-              ? 'CPCB CAAQMS Terrestrial Station'
-              : 'Open-Meteo European Reanalysis Model'}
+          <div className="text-[11px] text-slate-500">
+            {mapVM.provenanceText}
           </div>
         </div>
       </div>
 
-      {/* ─── MAIN MAP & GIS INTERACTION LAYOUT ─── */}
+      {/* Main Map & Directory Layout */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Interactive Map, Layer Controls & Dynamic Legend */}
         <div
           ref={mapFrameRef}
-          className={`mission-panel hud-bracket rounded-3xl p-5 shadow-2xl space-y-4 transition-all ${isFullscreen
-            ? 'fixed inset-4 z-50 overflow-hidden bg-slate-950 flex flex-col justify-between'
-            : 'lg:col-span-8'
+          className={`bw-card rounded-2xl p-4 sm:p-5 space-y-4 transition-all ${isFullscreen
+              ? 'fixed inset-4 z-50 overflow-hidden bg-white flex flex-col justify-between shadow-2xl'
+              : 'lg:col-span-8'
             }`}
         >
-          {/* Top Layer Control & Provider Toolbar */}
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs border-b border-cyan-500/20 pb-3">
-            {/* Filter Layer Pills (All 7 Atmospheric Species) */}
+          {/* Top Layer & Map Style Toolbar */}
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs border-b border-slate-200 pb-3">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-slate-400 text-[11px] font-semibold mr-1 flex items-center gap-1">
-                <Filter className="w-3.5 h-3.5 text-teal-400" />
+              <span className="text-slate-600 font-semibold mr-1 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5 text-teal-700" />
                 <span>Layer:</span>
               </span>
               {(['aqi', 'pm2_5', 'pm10', 'no2', 'so2', 'co', 'o3'] as const).map((layer) => (
                 <button
                   key={layer}
+                  type="button"
                   onClick={() => setActivePollutantView(layer)}
-                  className={`px-2.5 py-1 rounded-lg uppercase font-bold text-[10px] transition-all ${activePollutantView === layer
-                    ? 'bg-teal-500 text-slate-950 shadow-md shadow-teal-500/20'
-                    : 'bg-slate-800/90 text-slate-400 hover:text-white border border-slate-700'
+                  className={`px-2.5 py-1 rounded-lg uppercase font-semibold text-[11px] transition-colors ${activePollutantView === layer
+                      ? 'bg-teal-700 text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   title={POLLUTANT_LAYERS[layer].fullName}
                 >
@@ -146,78 +136,40 @@ export default function ExplorerPage() {
               ))}
             </div>
 
-            {/* Provider Switcher & Fullscreen Action */}
-            <div className="flex items-center gap-2 self-end md:self-auto">
-              {/* Multi-Style Basemap Switcher */}
-              <div className="flex items-center p-0.5 rounded-lg bg-slate-950 border border-slate-800 text-[10px]">
-                <button
-                  onClick={() => setActiveProviderId('esri_terrain')}
-                  aria-pressed={activeProviderId === 'esri_terrain'}
-                  className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_terrain'
-                    ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/40 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
-                  title="Natural Terrain & Elevation Relief (Default Recommended)"
-                >
-                  Terrain
-                </button>
-                <button
-                  onClick={() => setActiveProviderId('esri_satellite')}
-                  aria-pressed={activeProviderId === 'esri_satellite'}
-                  className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_satellite'
-                    ? 'bg-sky-500/20 text-sky-300 font-bold border border-sky-500/30 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
-                  title="High-Resolution Satellite Imagery"
-                >
-                  Satellite
-                </button>
-                <button
-                  onClick={() => setActiveProviderId('esri_street')}
-                  aria-pressed={activeProviderId === 'esri_street'}
-                  className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_street'
-                    ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
-                  title="Colourful Street Cartography"
-                >
-                  Street
-                </button>
-                <button
-                  onClick={() => setActiveProviderId('esri_dark')}
-                  aria-pressed={activeProviderId === 'esri_dark'}
-                  className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'esri_dark'
-                    ? 'bg-indigo-500/20 text-indigo-300 font-bold border border-indigo-500/30 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
-                  title="Midnight Thematic Canvas"
-                >
-                  Dark
-                </button>
-                <button
-                  onClick={() => setActiveProviderId('osm_standard')}
-                  aria-pressed={activeProviderId === 'osm_standard'}
-                  className={`px-2 py-1 rounded-md transition-all font-semibold ${activeProviderId === 'osm_standard'
-                    ? 'bg-teal-500/20 text-teal-300 font-bold border border-teal-500/30 shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                    }`}
-                  title="OpenStreetMap Standard Global Cartography"
-                >
-                  OSM
-                </button>
+            <div className="flex items-center gap-2 self-end md:self-auto flex-wrap">
+              <div className="flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 text-[11px]">
+                {[
+                  { id: 'esri_terrain', label: 'Terrain' },
+                  { id: 'esri_satellite', label: 'Satellite' },
+                  { id: 'esri_street', label: 'Street' },
+                  { id: 'esri_dark', label: 'Dark' },
+                  { id: 'osm_standard', label: 'OSM' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setActiveProviderId(p.id)}
+                    aria-pressed={activeProviderId === p.id}
+                    className={`px-2 py-1 rounded-md transition-colors font-medium ${activeProviderId === p.id
+                        ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                        : 'text-slate-600 hover:text-slate-900'
+                      }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
               </div>
 
-              {/* Status pill */}
-              <div className="flex items-center gap-1 px-2 py-1 rounded-md bg-slate-950 border border-slate-800 text-[10px] text-slate-400">
-                <span className={`w-1.5 h-1.5 rounded-full ${hasFallenBack ? 'bg-amber-400' : 'bg-emerald-400'}`} />
+              <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-[11px] text-slate-700">
+                <span className={`w-2 h-2 rounded-full ${hasFallenBack ? 'bg-amber-500' : 'bg-emerald-600'}`} />
                 <span>{hasFallenBack ? 'Fallback' : 'Online'}</span>
               </div>
 
-              {/* Fullscreen Toggle */}
               <button
+                type="button"
                 onClick={handleToggleFullscreen}
                 aria-label={isFullscreen ? 'Exit Fullscreen' : 'Expand Map Fullscreen'}
-                className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-750 text-slate-300 hover:text-white border border-slate-700 transition-colors"
+                className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition-colors"
                 title={isFullscreen ? 'Exit Fullscreen' : 'Expand Map Fullscreen'}
               >
                 {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
@@ -227,7 +179,7 @@ export default function ExplorerPage() {
 
           {/* Leaflet Map Frame */}
           <div
-            className={`rounded-2xl overflow-hidden border border-slate-800 shadow-inner relative bg-[#070d1e] ${isFullscreen ? 'flex-1 min-h-[500px]' : 'h-[580px]'
+            className={`rounded-xl overflow-hidden border border-slate-200 relative bg-slate-900 ${isFullscreen ? 'flex-1 min-h-[480px]' : 'h-[540px]'
               }`}
           >
             <ClientMap
@@ -257,93 +209,88 @@ export default function ExplorerPage() {
             />
           </div>
 
-          {/* Dynamic Layer Legend & Unit Scale */}
-          <div className="p-4 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-2 text-xs">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800/60 pb-2">
+          {/* Layer Legend */}
+          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-xs">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2">
               <div className="flex items-center gap-2">
-                <span className="font-bold text-white text-[11px]">{legend.title}</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-mono bg-slate-800 text-teal-300 border border-slate-700">
+                <span className="font-bold text-slate-900">{legend.title}</span>
+                <span className="px-2 py-0.5 rounded text-[11px] bg-white text-teal-800 border border-slate-200 font-medium">
                   Unit: {legend.unit}
                 </span>
               </div>
-              <span className="text-[10px] text-slate-400">
-                {activeLayerConfig.description}
-              </span>
+              <span className="text-[11px] text-slate-600">{activeLayerConfig.description}</span>
             </div>
 
-            {/* Threshold Category Color Strip */}
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 pt-1">
               {legend.ranges.map((r) => (
-                <div key={r.label} className="p-2 rounded-lg bg-slate-900/60 border border-slate-800/80 text-[10px] space-y-0.5">
+                <div key={r.label} className="p-2 rounded-lg bg-white border border-slate-200 text-[11px] space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: r.color }} />
-                    <strong className="text-white font-semibold truncate">{r.label}</strong>
+                    <strong className="text-slate-900 font-semibold truncate">{r.label}</strong>
                   </div>
-                  <div className="text-slate-300 font-mono text-[9px]">{r.rangeText}</div>
+                  <div className="text-slate-500 text-[10px]">{r.rangeText}</div>
                 </div>
               ))}
             </div>
           </div>
         </div>
 
-        {/* Right Column: Station Directory & Scientific Protocols */}
+        {/* Right Column: Accessible City Directory */}
         <div className="lg:col-span-4 space-y-6">
-          {/* Quick Major Monitoring Stations Panel */}
-          <div className="mission-panel rounded-3xl p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3">
-              <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-cyan-400" />
-                <span className="telemetry-tag text-white text-xs">Global Telemetry Stations</span>
-              </h3>
-              <span className="text-[10px] text-cyan-400 font-mono">{GLOBAL_MONITORING_CITIES.length} Target Feeds</span>
+          <div className="bw-card rounded-2xl p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                <MapPin className="w-4 h-4 text-teal-700" />
+                <span>Cities Directory</span>
+              </h2>
+              <span className="text-xs text-slate-500">{GLOBAL_MONITORING_CITIES.length} cities</span>
             </div>
 
-            {/* Station Search Input */}
             <div className="relative">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
-                placeholder="Filter stations by city or country..."
+                placeholder="Filter cities or countries..."
                 aria-label="Filter stations by city or country"
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
-                className="w-full pl-9 pr-3 py-1.5 bg-slate-950/80 border border-cyan-500/20 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500"
+                className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600"
               />
             </div>
 
-            {/* Scrollable Station List */}
             <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
               {filteredCities.map((c) => {
-                const isSelected = profile.location.city.toLowerCase() === c.name.toLowerCase();
-                const isIndia = c.country.toLowerCase() === 'india';
+                const isSelected = isLocationSelected(c, profile.location);
+                const displayValue = isSelected ? mapVM.displayAqiText : (c.aqi ?? '--');
                 return (
                   <button
                     key={c.id}
-                    onClick={() => selectLocation({
-                      name: c.name,
-                      country: c.country,
-                      latitude: c.latitude,
-                      longitude: c.longitude,
-                    })}
-                    className={`w-full text-left p-3 rounded-xl border text-xs flex items-center justify-between transition-all ${isSelected
-                      ? 'bg-cyan-500/20 border-cyan-400 text-white font-bold ring-1 ring-cyan-500/40 shadow-lg shadow-cyan-500/10'
-                      : 'bg-slate-950/60 border-slate-800/80 text-slate-300 hover:border-cyan-500/40 hover:bg-slate-900/60'
+                    type="button"
+                    onClick={() =>
+                      selectLocation({
+                        name: c.name,
+                        country: c.country,
+                        latitude: c.latitude,
+                        longitude: c.longitude,
+                      })
+                    }
+                    className={`w-full text-left p-3 rounded-xl border text-xs flex items-center justify-between transition-colors ${isSelected
+                        ? 'bg-teal-50 border-teal-600 text-slate-900 font-semibold'
+                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                       }`}
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="block text-white font-medium">{c.name}</span>
-                        {isSelected && <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_6px_#22d3ee]" />}
+                        <span className="text-slate-900 font-semibold">{c.name}</span>
+                        {isSelected && <span className="w-2 h-2 rounded-full bg-teal-600" />}
                       </div>
-                      <span className="text-[10px] text-slate-400">
-                        {c.country} • {isIndia ? 'CPCB Standard' : 'Modelled Reanalysis'}
+                      <span className="text-[11px] text-slate-500">
+                        {c.country} · {isSelected ? (isDemonstrationData ? 'Sample ref' : 'Active') : 'Preset ref'}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-xs font-black text-cyan-300 block">{c.aqi || 80}</span>
-                      <span className="text-[9px] font-mono text-slate-400">
-                        {c.latitude.toFixed(1)}°, {c.longitude.toFixed(1)}°
-                      </span>
+                      <span className="text-sm font-bold text-slate-900 block">{displayValue}</span>
+                      <span className="text-[10px] text-slate-500">AQI</span>
                     </div>
                   </button>
                 );
@@ -351,18 +298,16 @@ export default function ExplorerPage() {
             </div>
           </div>
 
-          {/* Scientific Disclaimer & Ingestion Protocol */}
-          <div className="mission-panel rounded-3xl p-5 space-y-3 text-xs">
-            <h4 className="font-bold text-slate-200 flex items-center gap-1.5">
-              <Info className="w-4 h-4 text-cyan-400" />
-              <span className="telemetry-tag text-slate-300">Scientific Attribution Protocol</span>
-            </h4>
-            <p className="text-slate-400 text-[11px] leading-relaxed">
-              Locations in India correspond to CPCB 2014 regulatory monitoring stations and sub-index breakpoints. International coordinates display Open-Meteo European Reanalysis model estimates computed using the Indian CPCB algorithmic framework. BreatheWise AI never invents fictitious hyper-local physical sensors.
+          <div className="bw-card-subtle rounded-2xl p-5 space-y-2.5 text-xs">
+            <h3 className="font-bold text-slate-900 flex items-center gap-1.5">
+              <Info className="w-4 h-4 text-teal-700" />
+              <span>About Map Data</span>
+            </h3>
+            <p className="text-slate-600 leading-relaxed">
+              Readings use the CPCB 2014 AQI scale computed from Open-Meteo’s atmospheric model grid. Preset city figures in the directory are reference baselines until you select a city to load its current reading.
             </p>
-            <div className="pt-2 border-t border-cyan-500/20 text-[10px] text-slate-500 font-mono flex items-center justify-between">
-              <span>Basemap: {TILE_PROVIDERS[activeProviderId]?.name || 'Esri Cartography'}</span>
-              <span>Zero-watermark • Open Access</span>
+            <div className="pt-2 border-t border-slate-200 text-[11px] text-slate-500">
+              Basemap: {TILE_PROVIDERS[activeProviderId]?.name || 'Esri Cartography'}
             </div>
           </div>
         </div>

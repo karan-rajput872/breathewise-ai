@@ -7,22 +7,21 @@ import { getCategoryColor } from '../../lib/aqi/cpcb';
 import { Info } from 'lucide-react';
 
 const POLLUTANT_DESCRIPTIONS: Record<string, string> = {
-  pm2_5: 'Fine inhalable particles ≤2.5µm that penetrate deep into pulmonary alveoli and enter the bloodstream.',
-  pm10: 'Inhalable coarse particles ≤10µm including road dust, pollen, and construction particulates.',
-  no2: 'Toxic reactive gas produced by vehicle combustion and power stations. Causes airway inflammation.',
-  o3: 'Ground-level secondary photochemical oxidant formed by sunlight reacting with NOx and VOCs.',
-  so2: 'Pungent precursor gas emitted by industrial burning of coal and heavy fuel oil.',
-  co: 'Colorless, odorless gas binding to hemoglobin to reduce systemic oxygen delivery.',
+  pm2_5: 'Fine particles (≤2.5 µm) small enough to reach deep into the lungs.',
+  pm10: 'Coarser dust, pollen, and road particles (≤10 µm) that can irritate airways.',
+  no2: 'Traffic and combustion gas that can irritate sensitive airways.',
+  o3: 'Ground-level ozone formed in sunlight from vehicle and industrial emissions.',
+  so2: 'Sulfur gas from fuel burning that can trigger airway tightness.',
+  co: 'Colorless combustion gas that reduces oxygen delivery in the body.',
 };
 
 function getContrastTextColor(category?: string | null): string {
-  if (!category) return '#020617';
+  if (!category) return '#0F172A';
   const c = category.toLowerCase();
-  // Ensure WCAG 2.1 AA 4.5:1 contrast against dark background colors
   if (c.includes('severe') || c.includes('hazard') || c.includes('very poor')) {
     return '#FFFFFF';
   }
-  return '#020617';
+  return '#0F172A';
 }
 
 export function PollutantGrid() {
@@ -41,24 +40,28 @@ export function PollutantGrid() {
 
   if (keys.length === 0) {
     return (
-      <div className="p-6 rounded-xl bg-slate-900/60 border border-slate-800 text-center text-slate-400 text-xs">
-        No specific pollutant chemical species were returned by the active sensor station.
+      <div className="p-6 rounded-2xl bg-white border border-slate-200 text-center text-slate-600 text-sm">
+        No individual pollutant readings were returned for this location right now.
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
-          <h3 className="text-base font-bold text-white tracking-tight">Active Pollutant Breakdown</h3>
-          <p className="text-xs text-slate-400">
-            CPCB individual sub-indices computed via official linear interpolation breakpoints.
+          <h3 className="text-lg font-bold text-slate-900 tracking-tight">
+            Individual Pollutants
+          </h3>
+          <p className="text-xs text-slate-500">
+            Sub-indices calculated using official CPCB 2014 linear breakpoints.
           </p>
         </div>
-        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
-          <Info className="w-3.5 h-3.5 text-teal-400" />
-          <span>Composite AQI: <strong className="text-white">{tableVM.displayAqiText}</strong> • {tableVM.category}</span>
+        <div className="text-xs text-slate-600 flex items-center gap-1.5">
+          <Info className="w-4 h-4 text-teal-700" />
+          <span>
+            Composite AQI: <strong className="text-slate-900">{tableVM.displayAqiText}</strong> · {tableVM.category}
+          </span>
         </div>
       </div>
 
@@ -66,51 +69,51 @@ export function PollutantGrid() {
         {keys.map((key) => {
           const item = subIndices[key];
           const color = item.category ? getCategoryColor(item.category) : '#64748B';
-          const desc = POLLUTANT_DESCRIPTIONS[key] || 'Atmospheric chemical pollutant metric.';
+          const desc = POLLUTANT_DESCRIPTIONS[key] || 'Measured atmospheric pollutant concentration.';
 
           return (
             <div
               key={key}
-              className={`mission-panel p-4 rounded-2xl transition-all ${item.dominant
-                  ? 'border-amber-400/60 ring-1 ring-amber-400/20 shadow-[0_0_20px_rgba(245,158,11,0.15)]'
-                  : 'hover:border-cyan-500/40'
+              className={`bw-card p-5 rounded-2xl transition-colors ${item.dominant ? 'border-amber-400 ring-1 ring-amber-200' : ''
                 }`}
             >
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="text-sm font-bold text-white uppercase">{key.replace('_', '.')}</span>
+                    <span className="text-sm font-bold text-slate-900 uppercase">
+                      {key.replace('_', '.')}
+                    </span>
                     {item.dominant && (
-                      <span className="px-1.5 py-0.2 rounded text-[9px] font-extrabold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                        Dominant
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                        Main Pollutant
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400 block truncate max-w-[170px]">{item.name}</span>
-                </div>
-                <div className="text-right">
-                  <span
-                    className="inline-block px-2 py-0.5 rounded text-[10px] font-bold shadow-sm"
-                    style={{ backgroundColor: color, color: getContrastTextColor(item.category) }}
-                  >
-                    Sub-Index {item.subIndex ?? 'N/A'}
+                  <span className="text-xs text-slate-500 block truncate max-w-[175px]">
+                    {item.name}
                   </span>
                 </div>
+                <span
+                  className="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0"
+                  style={{ backgroundColor: color, color: getContrastTextColor(item.category) }}
+                >
+                  Index {item.subIndex ?? 'N/A'}
+                </span>
               </div>
 
-              {/* Concentration Value */}
-              <div className="mt-3 flex items-baseline justify-between border-t border-slate-800/60 pt-2.5">
+              <div className="mt-3 flex items-baseline justify-between border-t border-slate-100 pt-3">
                 <div>
-                  <span className="text-2xl font-black text-slate-100">{item.concentration.toFixed(1)}</span>
-                  <span className="text-xs text-slate-400 ml-1">{item.unit}</span>
+                  <span className="text-2xl font-bold text-slate-900">
+                    {item.concentration.toFixed(1)}
+                  </span>
+                  <span className="text-xs text-slate-500 ml-1">{item.unit}</span>
                 </div>
-                <div className="text-[11px] font-semibold text-slate-300">
+                <div className="text-xs font-medium text-slate-700">
                   {item.category || 'Monitored'}
                 </div>
               </div>
 
-              {/* Explanatory Snippet */}
-              <p className="mt-2 text-[10px] text-slate-400 leading-normal line-clamp-2">
+              <p className="mt-2 text-xs text-slate-500 leading-relaxed line-clamp-2">
                 {desc}
               </p>
             </div>

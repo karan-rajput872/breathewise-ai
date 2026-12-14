@@ -53,47 +53,45 @@ export default function IndoorPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header Banner: Mission Control Habitation Biosphere & CADR Engineering */}
-      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 telemetry-tag">
-          <Home className="w-3.5 h-3.5 text-emerald-400" />
-          <span>Mission Control • Indoor Habitation Biosphere & Air Engineering</span>
+      {/* Header Banner */}
+      <div className="bw-card p-6 sm:p-8 space-y-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+          <Home className="w-3.5 h-3.5 text-teal-700" />
+          <span>Indoor air &amp; filtration guide</span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-          Indoor Air Engineering & Purifier Sizer
+        <h1 className="text-3xl sm:text-4xl font-bold text-[#0f172a] tracking-tight">
+          Indoor Air &amp; Purifier Sizer
         </h1>
 
-        <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
-          Calculate the exact Clean Air Delivery Rate (CADR) required for your living space based on AHAM AC-1 and CPCB guidelines, with high-impact, non-ozone low-cost sealing interventions.
+        <p className="text-sm text-[#475569] max-w-3xl leading-relaxed">
+          Estimate the Clean Air Delivery Rate (CADR) needed for your room based on AHAM AC-1 sizing guidelines, along with practical low-cost sealing and ventilation steps.
         </p>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-emerald-300/80">
-          <span>AIR CYCLES: 5.0 ACH TARGET</span>
-          <span>•</span>
-          <span>STANDARD: AHAM AC-1 / CPCB</span>
-          <span>•</span>
-          <span>FILTRATION: TRUE HEPA / NON-OZONE</span>
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#475569]">
+          <span className="px-2.5 py-1 rounded-full bg-[#f3f2ee] border border-[#e2e8f0]">Target: 5.0 air changes/hr</span>
+          <span className="px-2.5 py-1 rounded-full bg-[#f3f2ee] border border-[#e2e8f0]">Reference: AHAM AC-1</span>
+          <span className="px-2.5 py-1 rounded-full bg-[#f3f2ee] border border-[#e2e8f0]">True HEPA / Non-ozone</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Left Column: Room Dimension Modeler */}
-        <div className="lg:col-span-5 mission-panel rounded-3xl p-6 space-y-6">
-          <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-white flex items-center gap-2">
-              <Maximize2 className="w-4 h-4 text-emerald-400" />
-              <span>Room Geometry</span>
-            </h3>
+        <div className="lg:col-span-5 bw-card p-6 space-y-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold text-[#0f172a] flex items-center gap-2">
+              <Maximize2 className="w-4 h-4 text-[#0f766e]" />
+              <span>Room dimensions</span>
+            </h2>
 
             {/* Metric / Imperial Unit Switcher */}
-            <div className="flex items-center p-1 rounded-xl bg-slate-950 border border-slate-800 text-[11px] font-semibold">
+            <div className="flex items-center p-1 rounded-xl bg-[#f3f2ee] border border-[#e2e8f0] text-xs font-medium">
               <button
                 type="button"
                 onClick={() => setUnitSystem('imperial')}
                 className={`px-2.5 py-1 rounded-lg transition-all ${unitSystem === 'imperial'
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#0f766e] text-white font-semibold shadow-sm'
+                  : 'text-[#475569] hover:text-[#0f172a]'
                   }`}
               >
                 Feet (ft)
@@ -102,8 +100,8 @@ export default function IndoorPage() {
                 type="button"
                 onClick={() => setUnitSystem('metric')}
                 className={`px-2.5 py-1 rounded-lg transition-all ${unitSystem === 'metric'
-                  ? 'bg-emerald-500 text-slate-950 font-bold shadow-sm'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-[#0f766e] text-white font-semibold shadow-sm'
+                  : 'text-[#475569] hover:text-[#0f172a]'
                   }`}
               >
                 Meters (m)
@@ -114,16 +112,16 @@ export default function IndoorPage() {
           <div className="space-y-4 text-xs">
             {/* Dimensions */}
             <div>
-              <div className="flex justify-between text-slate-300 mb-1">
+              <div className="flex justify-between text-[#475569] mb-1.5">
                 <span>
                   Length:{' '}
-                  <strong className="text-white">
+                  <strong className="text-[#0f172a]">
                     {unitSystem === 'imperial' ? `${lengthFt} ft` : `${lengthMeters} m`}
                   </strong>
                 </span>
                 <span>
                   Width:{' '}
-                  <strong className="text-white">
+                  <strong className="text-[#0f172a]">
                     {unitSystem === 'imperial' ? `${widthFt} ft` : `${widthMeters} m`}
                   </strong>
                 </span>
@@ -139,7 +137,7 @@ export default function IndoorPage() {
                       aria-label="Room length"
                       value={lengthFt}
                       onChange={(e) => setLengthFt(Number(e.target.value))}
-                      className="accent-emerald-400 w-full cursor-pointer"
+                      className="accent-[#0f766e] w-full cursor-pointer"
                     />
                     <input
                       type="range"
@@ -149,7 +147,7 @@ export default function IndoorPage() {
                       aria-label="Room width"
                       value={widthFt}
                       onChange={(e) => setWidthFt(Number(e.target.value))}
-                      className="accent-emerald-400 w-full cursor-pointer"
+                      className="accent-[#0f766e] w-full cursor-pointer"
                     />
                   </>
                 ) : (
@@ -162,7 +160,7 @@ export default function IndoorPage() {
                       aria-label="Room length in meters"
                       value={lengthMeters}
                       onChange={(e) => setLengthFt(Math.round(Number(e.target.value) / 0.3048))}
-                      className="accent-emerald-400 w-full cursor-pointer"
+                      className="accent-[#0f766e] w-full cursor-pointer"
                     />
                     <input
                       type="range"
@@ -172,7 +170,7 @@ export default function IndoorPage() {
                       aria-label="Room width in meters"
                       value={widthMeters}
                       onChange={(e) => setWidthFt(Math.round(Number(e.target.value) / 0.3048))}
-                      className="accent-emerald-400 w-full cursor-pointer"
+                      className="accent-[#0f766e] w-full cursor-pointer"
                     />
                   </>
                 )}
@@ -180,15 +178,15 @@ export default function IndoorPage() {
             </div>
 
             <div>
-              <div className="flex justify-between text-slate-300 mb-1">
+              <div className="flex justify-between text-[#475569] mb-1.5">
                 <span>
-                  Ceiling Height:{' '}
-                  <strong className="text-white">
+                  Ceiling height:{' '}
+                  <strong className="text-[#0f172a]">
                     {unitSystem === 'imperial' ? `${ceilingHeightFt} ft` : `${heightMeters} m`}
                   </strong>
                 </span>
-                <span className="text-slate-400 font-mono">
-                  Floor Area: {unitSystem === 'imperial' ? `${cadrResults.roomAreaSqFt} sq ft` : `${areaSqMeters} m²`}
+                <span className="text-[#475569]">
+                  Floor area: {unitSystem === 'imperial' ? `${cadrResults.roomAreaSqFt} sq ft` : `${areaSqMeters} m²`}
                 </span>
               </div>
               {unitSystem === 'imperial' ? (
@@ -200,7 +198,7 @@ export default function IndoorPage() {
                   aria-label="Ceiling height"
                   value={ceilingHeightFt}
                   onChange={(e) => setCeilingHeightFt(Number(e.target.value))}
-                  className="accent-emerald-400 w-full cursor-pointer"
+                  className="accent-[#0f766e] w-full cursor-pointer"
                 />
               ) : (
                 <input
@@ -211,66 +209,66 @@ export default function IndoorPage() {
                   aria-label="Ceiling height in meters"
                   value={heightMeters}
                   onChange={(e) => setCeilingHeightFt(Math.round(Number(e.target.value) / 0.3048))}
-                  className="accent-emerald-400 w-full cursor-pointer"
+                  className="accent-[#0f766e] w-full cursor-pointer"
                 />
               )}
             </div>
 
             {/* Indoor Pollution Source Toggles */}
-            <div className="border-t border-slate-800 pt-4 space-y-2">
-              <span className="font-semibold text-slate-300 block mb-2">Active Indoor Emission Sources:</span>
+            <div className="border-t border-[#e2e8f0] pt-4 space-y-2">
+              <span className="font-semibold text-[#0f172a] block mb-2">Indoor sources in this room:</span>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-800/40 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] hover:border-teal-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasIndoorCooking}
                   onChange={(e) => setHasIndoorCooking(e.target.checked)}
-                  className="rounded text-emerald-500 focus:ring-emerald-400"
+                  className="rounded text-[#0f766e] focus:ring-[#0f766e]"
                 />
                 <div>
-                  <span className="text-slate-200 font-medium block">Indoor Kitchen & Oil Frying</span>
-                  <span className="text-[10px] text-slate-400">Generates ultra-fine aerosol and VOCs</span>
+                  <span className="text-[#0f172a] font-medium block">Indoor cooking &amp; oil frying</span>
+                  <span className="text-[11px] text-[#475569]">Generates fine particles and cooking vapors</span>
                 </div>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-800/40 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] hover:border-teal-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasPets}
                   onChange={(e) => setHasPets(e.target.checked)}
-                  className="rounded text-emerald-500 focus:ring-emerald-400"
+                  className="rounded text-[#0f766e] focus:ring-[#0f766e]"
                 />
                 <div>
-                  <span className="text-slate-200 font-medium block">Household Pets (Dogs/Cats)</span>
-                  <span className="text-[10px] text-slate-400">Adds fur shed and airborne allergen load</span>
+                  <span className="text-[#0f172a] font-medium block">Household pets (dogs or cats)</span>
+                  <span className="text-[11px] text-[#475569]">Adds dander and airborne hair load</span>
                 </div>
               </label>
 
-              <label className="flex items-center gap-2.5 p-2.5 rounded-lg bg-slate-800/40 border border-slate-800 hover:border-slate-700 cursor-pointer">
+              <label className="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] hover:border-teal-300 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={hasIncense}
                   onChange={(e) => setHasIncense(e.target.checked)}
-                  className="rounded text-emerald-500 focus:ring-emerald-400"
+                  className="rounded text-[#0f766e] focus:ring-[#0f766e]"
                 />
                 <div>
-                  <span className="text-slate-200 font-medium block">Incense, Agarbatti or Dhoop Sticks</span>
-                  <span className="text-[10px] text-slate-400">Significant benzene and formaldehyde emitter</span>
+                  <span className="text-[#0f172a] font-medium block">Incense, agarbatti, or dhoop sticks</span>
+                  <span className="text-[11px] text-[#475569]">Adds smoke particles and volatile compounds</span>
                 </div>
               </label>
             </div>
 
             {/* Budget Preference */}
-            <div className="border-t border-slate-800 pt-4">
-              <span className="font-semibold text-slate-300 block mb-2">Budget Target:</span>
+            <div className="border-t border-[#e2e8f0] pt-4">
+              <span className="font-semibold text-[#0f172a] block mb-2">Budget preference:</span>
               <div className="grid grid-cols-3 gap-2">
                 {(['low_cost', 'moderate', 'premium'] as const).map((tier) => (
                   <button
                     key={tier}
                     onClick={() => setBudgetTier(tier)}
-                    className={`py-2 px-2 text-center rounded-lg capitalize font-medium text-xs transition-all ${budgetTier === tier
-                      ? 'bg-emerald-500 text-slate-950 font-bold shadow-md shadow-emerald-500/20'
-                      : 'bg-slate-800/60 text-slate-400 hover:text-white border border-slate-700'
+                    className={`py-2 px-2 text-center rounded-xl capitalize font-medium text-xs transition-all ${budgetTier === tier
+                      ? 'bg-[#0f766e] text-white font-semibold shadow-sm'
+                      : 'bg-[#f3f2ee] text-[#475569] hover:text-[#0f172a] border border-[#e2e8f0]'
                       }`}
                   >
                     {tier.replace('_', ' ')}
@@ -284,52 +282,52 @@ export default function IndoorPage() {
         {/* Right Column: CADR Sizing & Recommendation Engine */}
         <div className="lg:col-span-7 space-y-6">
           {/* Purifier Sizing Card */}
-          <div className="mission-panel hud-bracket rounded-3xl p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="bw-card p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-3">
               <div>
-                <span className="text-xs uppercase font-mono text-emerald-400 tracking-wider">
-                  Engineered Filtration Target (AHAM AC-1)
+                <span className="text-xs font-medium text-[#0f766e]">
+                  Recommended sizing (AHAM AC-1)
                 </span>
-                <h3 className="text-xl font-bold text-white">Recommended Air Purifier Capacity</h3>
+                <h2 className="text-xl font-bold text-[#0f172a]">Air Purifier Capacity</h2>
               </div>
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <div className="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 flex items-center justify-center text-[#0f766e]">
                 <Fan className="w-5 h-5" />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1">
-                <span className="text-[11px] text-slate-400">Required Clean Air Delivery Rate (CADR)</span>
+              <div className="p-4 rounded-xl bg-[#f3f2ee]/70 border border-[#e2e8f0] space-y-1">
+                <span className="text-xs text-[#475569]">Required Clean Air Delivery Rate (CADR)</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-emerald-400">{cadrResults.recommendedCADRM3h}</span>
-                  <span className="text-xs text-slate-300 font-semibold">m³ / hour</span>
+                  <span className="text-3xl font-bold text-[#0f766e]">{cadrResults.recommendedCADRM3h}</span>
+                  <span className="text-xs text-[#0f172a] font-semibold">m³ / hour</span>
                 </div>
-                <div className="text-[11px] text-slate-400 font-mono">
-                  Equivalent: <strong className="text-white">{cadrResults.recommendedCADRCfm} CFM</strong> (Cubic Feet / Min)
+                <div className="text-xs text-[#475569]">
+                  Equivalent: <strong className="text-[#0f172a]">{cadrResults.recommendedCADRCfm} CFM</strong>
                 </div>
               </div>
 
-              <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1">
-                <span className="text-[11px] text-slate-400">Calculated Air Changes Per Hour (ACH)</span>
+              <div className="p-4 rounded-xl bg-[#f3f2ee]/70 border border-[#e2e8f0] space-y-1">
+                <span className="text-xs text-[#475569]">Target Air Changes Per Hour (ACH)</span>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black text-teal-400">{cadrResults.targetACH}</span>
-                  <span className="text-xs text-slate-300 font-semibold">Air Changes / hr</span>
+                  <span className="text-3xl font-bold text-[#0f766e]">{cadrResults.targetACH}</span>
+                  <span className="text-xs text-[#0f172a] font-semibold">changes / hr</span>
                 </div>
-                <div className="text-[11px] text-slate-400">
+                <div className="text-xs text-[#475569]">
                   Estimated PM2.5 reduction:{' '}
-                  <strong className="text-emerald-300">{cadrResults.estimatedPM25ReductionPercent}%</strong> in room
+                  <strong className="text-[#0f172a]">{cadrResults.estimatedPM25ReductionPercent}%</strong> in room
                 </div>
               </div>
             </div>
 
             {/* Fan Speed & Placement Advice */}
             <div className="space-y-2 text-xs pt-1">
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-slate-300">
-                <strong className="text-emerald-400 mr-1">Fan Speed Protocol:</strong>
+              <div className="p-3 rounded-xl bg-[#faf9f6] border border-[#e2e8f0] text-[#475569]">
+                <strong className="text-[#0f172a] mr-1">Fan speed tip:</strong>
                 {cadrResults.fanSpeedGuidance}
               </div>
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-slate-300">
-                <strong className="text-teal-400 mr-1">Optimal Placement:</strong>
+              <div className="p-3 rounded-xl bg-[#faf9f6] border border-[#e2e8f0] text-[#475569]">
+                <strong className="text-[#0f172a] mr-1">Placement tip:</strong>
                 {cadrResults.purifierPlacementTip}
               </div>
             </div>
@@ -337,34 +335,34 @@ export default function IndoorPage() {
 
           {/* Practical Low-Cost Interventions */}
           <div className="space-y-3">
-            <h4 className="text-sm font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span>Affordable & Zero-Cost Sealing Interventions</span>
-            </h4>
+            <h3 className="text-sm font-semibold text-[#0f172a] flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#0f766e]" />
+              <span>Affordable &amp; Zero-Cost Sealing Steps</span>
+            </h3>
 
             <div className="grid grid-cols-1 gap-3 text-xs">
               {cadrResults.practicalLowCostInterventions.map((action, idx) => (
-                <div key={idx} className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-1.5 hover:border-slate-700 transition-colors">
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold text-white text-xs">{action.title}</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <div key={idx} className="bw-card p-4 space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-[#0f172a] text-sm">{action.title}</span>
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-teal-50 text-teal-800 border border-teal-200 shrink-0">
                       {action.costEstimate}
                     </span>
                   </div>
-                  <p className="text-slate-300 text-[11px] leading-relaxed">{action.description}</p>
-                  <p className="text-[10px] text-amber-300/80 italic">Caution: {action.caution}</p>
+                  <p className="text-[#475569] text-xs leading-relaxed">{action.description}</p>
+                  <p className="text-[11px] text-amber-800">Note: {action.caution}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Safety Warnings & Anti-Ozone Notice */}
-          <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/25 text-amber-200 text-xs space-y-2">
-            <div className="flex items-center gap-2 font-bold text-amber-300">
-              <AlertOctagon className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>Critical Health & Safety Rule (Non-Ozone Policy)</span>
+          <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-2">
+            <div className="flex items-center gap-2 font-semibold text-amber-950">
+              <AlertOctagon className="w-4 h-4 text-amber-700 shrink-0" />
+              <span>Safety Note (Avoid Ozone-Generating Devices)</span>
             </div>
-            <ul className="list-disc pl-5 space-y-1 text-[11px] text-amber-200/90 leading-relaxed">
+            <ul className="list-disc pl-5 space-y-1 text-xs text-amber-900 leading-relaxed">
               {cadrResults.criticalSafetyWarnings.map((w, idx) => (
                 <li key={idx}>{w}</li>
               ))}

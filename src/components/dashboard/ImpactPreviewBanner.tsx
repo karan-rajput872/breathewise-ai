@@ -6,39 +6,37 @@ import { Leaf, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export function ImpactPreviewBanner() {
   return (
-    <div className="mission-panel-glow hud-bracket relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
-      <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+    <div className="bw-card rounded-2xl p-6 sm:p-8 bg-gradient-to-br from-teal-50/70 via-white to-emerald-50/40">
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
         <div className="space-y-2 max-w-2xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold uppercase tracking-wider">
-            <Leaf className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Dimension 07 // Collective Action & Emission Mitigation</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-100/70 text-teal-800 text-xs font-semibold">
+            <Leaf className="w-3.5 h-3.5 text-teal-700" />
+            <span>Everyday Choices & Cleaner Commutes</span>
           </div>
 
-          <h3 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Transform personal choices into measurable planetary reduction.
+          <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            See how small commute and home habits reduce exposure.
           </h3>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Every green commute shift, optimized indoor purifier schedule, and coordinated household trip prevents toxic tailpipe particulates and cuts direct GHG emissions.
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Estimate how switching short car trips to transit or walking, timing ventilation, and running HEPA filtration can lower household exposure and local emissions.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           <Link
             href="/simulator"
-            className="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-400 text-slate-950 font-bold text-xs flex items-center gap-2 hover:opacity-95 transition-opacity shadow-lg shadow-emerald-500/20"
+            className="px-4 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold text-xs flex items-center gap-2 transition-colors shadow-sm"
           >
-            <span>Launch Commute Simulator</span>
+            <span>Try commute simulator</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
             href="/family"
-            className="px-5 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-850 text-slate-200 border border-slate-700 font-semibold text-xs flex items-center gap-2 hover:text-white transition-colors"
+            className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-semibold text-xs flex items-center gap-2 transition-colors"
           >
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
-            <span>Family Protection Protocols</span>
+            <ShieldCheck className="w-4 h-4 text-teal-700" />
+            <span>Family guidance</span>
           </Link>
         </div>
       </div>

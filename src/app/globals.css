@@ -1,14 +1,18 @@
 @import "tailwindcss";
 
 :root {
-  --background: #050a1b;
-  --foreground: #f8fafc;
+  --background: #faf9f6;
+  --foreground: #0f172a;
+  --surface: #ffffff;
+  --surface-muted: #f3f2ee;
+  --border-subtle: #e2e8f0;
+  --accent-teal: #0f766e;
 
-  /* ─── BREATHEWISE PREMIUM CINEMATIC MOTION TOKENS ─── */
-  --motion-micro: 240ms cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-card: 340ms cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-page: 520ms cubic-bezier(0.22, 1, 0.36, 1);
-  --motion-cinematic: 950ms cubic-bezier(0.22, 1, 0.36, 1);
+  /* ─── BREATHEWISE MOTION TOKENS ─── */
+  --motion-micro: 180ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-card: 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-page: 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-cinematic: 600ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @theme inline {
@@ -18,21 +22,26 @@
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
+  color-scheme: light;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ─── RESTFUL & CINEMATIC MOTION SYSTEM ─── */
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  overflow-x: hidden;
+}
+
+/* ─── RESTRAINED EDITORIAL MOTION ─── */
 .cinematic-card {
-  transition: transform var(--motion-card), box-shadow var(--motion-card), border-color var(--motion-card), background-color var(--motion-card);
-  will-change: transform, box-shadow;
+  transition: transform var(--motion-card), box-shadow var(--motion-card), border-color var(--motion-card);
 }
 
 .cinematic-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.65), 0 0 20px 0 rgba(56, 189, 248, 0.08);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.12);
 }
 
 .cinematic-interactive {
@@ -43,12 +52,12 @@ html {
   transform: scale(0.985);
 }
 
-/* Restrained scroll & page entrance reveals */
 @keyframes cinematicFadeIn {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -63,7 +72,10 @@ html {
   html {
     scroll-behavior: auto;
   }
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -71,90 +83,59 @@ html {
   }
 }
 
-body {
-  background-color: #050a1b;
-  color: #f8fafc;
-  overflow-x: hidden;
-}
-
-/* Custom sleek environmental scrollbars */
+/* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #050a1b;
+  background: #f3f2ee;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #1e293b;
+  background: #cbd5e1;
   border-radius: 4px;
-  border: 2px solid #050a1b;
-  transition: background var(--motion-micro);
+  border: 2px solid #f3f2ee;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #38bdf8;
+  background: #94a3b8;
 }
 
-/* ─── PLANETARY MISSION CONTROL GLASSMORPHISM TOKENS ─── */
+/* ─── CLEAN EDITORIAL SURFACE UTILITIES ─── */
+.bw-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.08);
+}
+
+.bw-card-subtle {
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+/* Legacy class aliases mapped cleanly to light editorial surfaces so no route breaks */
 .mission-panel {
-  background: rgba(11, 19, 43, 0.68);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 10px 32px 0 rgba(2, 6, 23, 0.45), inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.07);
 }
 
 .mission-panel-glow {
-  background: linear-gradient(145deg, rgba(11, 19, 43, 0.84) 0%, rgba(7, 13, 32, 0.88) 100%);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border: 1px solid rgba(56, 189, 248, 0.14);
-  box-shadow: 0 16px 48px -12px rgba(2, 6, 23, 0.72), inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
-}
-
-.orbital-divider {
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(56, 189, 248, 0.24) 30%, rgba(99, 102, 241, 0.24) 70%, transparent 100%);
+  background-color: #ffffff;
+  border: 1px solid #cbd5e1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 30px -14px rgba(15, 23, 42, 0.09);
 }
 
 .telemetry-tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.hud-bracket {
-  position: relative;
-}
-.hud-bracket::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: -1px;
-  width: 8px;
-  height: 8px;
-  border-top: 1.5px solid rgba(56, 189, 248, 0.4);
-  border-left: 1.5px solid rgba(56, 189, 248, 0.4);
-  pointer-events: none;
-}
-.hud-bracket::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  right: -1px;
-  width: 8px;
-  height: 8px;
-  border-bottom: 1.5px solid rgba(56, 189, 248, 0.4);
-  border-right: 1.5px solid rgba(56, 189, 248, 0.4);
-  pointer-events: none;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  font-weight: 600;
 }
 
 /* Accessible focus ring */
 :focus-visible {
-  outline: 2px solid #38bdf8;
+  outline: 2px solid #0f766e;
   outline-offset: 2px;
 }

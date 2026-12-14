@@ -187,36 +187,28 @@ export default function AdvisorPage() {
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Header Banner: Planetary Mission Flight Advisor */}
-      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
-        <div className="space-y-2 max-w-2xl relative z-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
-            <Bot className="w-3.5 h-3.5 text-cyan-400" />
-            <span>Mission Control • Environmental AI Flight Advisor</span>
+      {/* Header Banner */}
+      <div className="bw-card p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+            <Bot className="w-3.5 h-3.5 text-teal-700" />
+            <span>Family Air Quality Assistant</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-            BreatheWise Intelligence Assistant
+          <h1 className="text-3xl sm:text-4xl font-bold text-[#0f172a] tracking-tight">
+            Ask BreatheWise AI
           </h1>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-            Strictly context-grounded conversational assistant powered by Google Gemini (gemini-3.5-flash-lite). Ingests your consented household vulnerabilities, live CPCB air quality, and surface boundary layer physics.
+          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
+            Ask practical questions about today&apos;s air quality, opening windows, outdoor exercise, or indoor air care. Answers use your selected city&apos;s current reading and your household profile—and are not medical advice.
           </p>
-
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
-            <span>COM-LINK: ACTIVE</span>
-            <span>•</span>
-            <span>STRUCTURED JSON: ENFORCED</span>
-            <span>•</span>
-            <span>LATENCY: &lt;450MS</span>
-          </div>
         </div>
 
-        <div className="mission-panel rounded-2xl p-4 text-xs text-right space-y-1 shrink-0 border border-cyan-500/30">
-          <span className="text-cyan-400 font-mono font-bold block telemetry-tag">Zero-Hallucination Guardrail</span>
-          <span className="text-[11px] text-slate-400 block font-mono">Telemetry Attributed Guidance</span>
-          <span className="text-[10px] text-emerald-400 block pt-1 border-t border-cyan-500/20">
-            Grounded on {profile.location.city} Sensor Feed
+        <div className="bw-card-subtle p-4 text-xs space-y-1 shrink-0">
+          <span className="text-[#0f766e] font-semibold block">Grounded in current data</span>
+          <span className="text-[#475569] block">Non-medical household guidance</span>
+          <span className="text-[#0f172a] font-medium block pt-1 border-t border-[#e2e8f0]">
+            Selected city: {profile.location.city}
           </span>
         </div>
       </div>
@@ -227,11 +219,11 @@ export default function AdvisorPage() {
           <button
             key={idx}
             onClick={() => handleSendMessage(q)}
-            className="mission-panel p-3.5 rounded-2xl hover:border-cyan-400/60 text-left text-slate-300 hover:text-white transition-all flex flex-col justify-between group shadow-lg"
+            className="bw-card p-3.5 hover:border-[#0f766e]/50 text-left text-[#0f172a] transition-all flex flex-col justify-between group"
           >
             <span className="font-medium line-clamp-2">{q}</span>
-            <div className="flex items-center justify-between mt-2 pt-2 border-t border-cyan-500/15 text-[10px] text-cyan-400 font-mono">
-              <span>Transmit Query</span>
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#e2e8f0] text-[11px] text-[#0f766e] font-medium">
+              <span>Ask question</span>
               <ArrowRight className="w-3 h-3 group-hover:translate-x-1 transition-transform" />
             </div>
           </button>
@@ -239,22 +231,22 @@ export default function AdvisorPage() {
       </div>
 
       {/* Interactive Chat Console */}
-      <div className="mission-panel hud-bracket rounded-3xl p-5 sm:p-7 shadow-2xl space-y-4">
+      <div className="bw-card p-5 sm:p-7 space-y-4">
         {/* Chat Control Header */}
-        <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3 text-xs">
+        <div className="flex items-center justify-between border-b border-[#e2e8f0] pb-3 text-xs">
           <div className="flex items-center gap-2">
-            <MessageSquare className="w-4 h-4 text-cyan-400" />
-            <span className="telemetry-tag text-slate-200">Environmental Flight Communication Log</span>
-            <span className="text-[10px] text-cyan-400 font-mono">[{messages.length} Records]</span>
+            <MessageSquare className="w-4 h-4 text-[#0f766e]" />
+            <span className="font-semibold text-[#0f172a]">Conversation</span>
+            <span className="text-[11px] text-[#475569]">({messages.length} messages)</span>
           </div>
 
           <button
             onClick={handleClearChat}
             title="Clear current session conversation"
-            className="px-2.5 py-1 rounded-lg bg-slate-900/80 hover:bg-slate-800 text-slate-400 hover:text-red-300 text-[11px] flex items-center gap-1.5 transition-colors border border-slate-700/80"
+            className="px-2.5 py-1 rounded-lg bg-[#f3f2ee] hover:bg-red-50 text-[#475569] hover:text-red-700 text-xs flex items-center gap-1.5 transition-colors border border-[#e2e8f0]"
           >
             <Trash2 className="w-3 h-3" />
-            <span>Clear Log</span>
+            <span>Clear chat</span>
           </button>
         </div>
 
@@ -265,7 +257,7 @@ export default function AdvisorPage() {
               key={msg.id}
               className={`flex flex-col ${msg.sender === 'user' ? 'items-end' : 'items-start'} space-y-1.5`}
             >
-              <div className="flex items-center gap-2 text-[10px] text-slate-400 px-1">
+              <div className="flex items-center gap-2 text-[11px] text-[#475569] px-1">
                 {msg.sender === 'user' ? (
                   <>
                     <span>You</span>
@@ -274,8 +266,8 @@ export default function AdvisorPage() {
                   </>
                 ) : (
                   <>
-                    <Sparkles className="w-3 h-3 text-cyan-400" />
-                    <span className="text-cyan-300 font-semibold">BreatheWise AI Engine</span>
+                    <Sparkles className="w-3 h-3 text-[#0f766e]" />
+                    <span className="text-[#0f766e] font-semibold">BreatheWise AI</span>
                     <span>•</span>
                     <span>{msg.timestamp}</span>
                   </>
@@ -283,34 +275,34 @@ export default function AdvisorPage() {
               </div>
 
               {msg.sender === 'user' ? (
-                <div className="p-3.5 rounded-2xl bg-cyan-600/20 border border-cyan-500/40 text-slate-100 text-xs max-w-lg shadow-md">
+                <div className="p-3.5 rounded-2xl bg-[#0f766e] text-white text-xs max-w-lg shadow-sm">
                   {msg.text}
                 </div>
               ) : (
-                <div className="p-5 rounded-2xl bg-slate-950/80 border border-slate-800 text-xs space-y-3.5 max-w-2xl shadow-xl">
+                <div className="p-5 rounded-2xl bg-[#faf9f6] border border-[#e2e8f0] text-xs space-y-3.5 max-w-2xl">
                   {msg.advisorData ? (
                     <>
                       {/* Direct Answer */}
-                      <p className="text-slate-100 font-medium leading-relaxed text-[13px]">
+                      <p className="text-[#0f172a] font-medium leading-relaxed text-[13px]">
                         {msg.advisorData.directAnswer}
                       </p>
 
                       {/* Environmental Justification */}
-                      <div className="p-3 rounded-xl bg-slate-900/80 border border-slate-800/80 text-[11px] text-slate-300 space-y-1">
-                        <strong className="text-cyan-400 block font-semibold">Atmospheric Grounding:</strong>
+                      <div className="p-3 rounded-xl bg-white border border-[#e2e8f0] text-xs text-[#475569] space-y-1">
+                        <strong className="text-[#0f172a] block font-semibold">Data context:</strong>
                         <p className="leading-relaxed">{msg.advisorData.environmentalJustification}</p>
                       </div>
 
                       {/* Actionable Steps List */}
                       {msg.advisorData.actionableSteps && msg.advisorData.actionableSteps.length > 0 && (
                         <div className="space-y-1.5 pt-1">
-                          <span className="text-[11px] font-bold text-slate-200 block uppercase tracking-wider">
-                            Recommended Household Interventions:
+                          <span className="text-xs font-semibold text-[#0f172a] block">
+                            Practical steps:
                           </span>
-                          <ul className="space-y-1 text-[11px] text-slate-300">
+                          <ul className="space-y-1 text-xs text-[#475569]">
                             {msg.advisorData.actionableSteps.map((step, sIdx) => (
                               <li key={sIdx} className="flex items-start gap-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#0f766e] shrink-0 mt-0.5" />
                                 <span>{step}</span>
                               </li>
                             ))}
@@ -319,25 +311,25 @@ export default function AdvisorPage() {
                       )}
 
                       {/* Footer Metadata Badges */}
-                      <div className="pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-[10px] text-slate-400">
-                        <span>Beneficiary: <strong className="text-slate-200">{msg.advisorData.householdBeneficiary}</strong></span>
+                      <div className="pt-2 border-t border-[#e2e8f0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#475569]">
+                        <span>For: <strong className="text-[#0f172a]">{msg.advisorData.householdBeneficiary}</strong></span>
                         <div className="flex items-center gap-1.5">
                           {msg.advisorData.isFallback !== undefined && (
-                            <span className={`px-2 py-0.5 rounded border text-[9px] font-mono ${msg.advisorData.isFallback
-                              ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                              : 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20'
+                            <span className={`px-2 py-0.5 rounded-full border text-[10px] font-medium ${msg.advisorData.isFallback
+                              ? 'bg-amber-50 text-amber-800 border-amber-200'
+                              : 'bg-teal-50 text-teal-800 border-teal-200'
                               }`}>
-                              {msg.advisorData.isFallback ? 'Engine: Offline Heuristic' : `Engine: ${msg.advisorData.model || 'Gemini'}`}
+                              {msg.advisorData.isFallback ? 'Offline rule-based guidance' : `Model: ${msg.advisorData.model || 'Gemini'}`}
                             </span>
                           )}
-                          <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-medium">
                             Confidence: {msg.advisorData.confidenceLevel}
                           </span>
                         </div>
                       </div>
                     </>
                   ) : (
-                    <p className="text-slate-300">{msg.text}</p>
+                    <p className="text-[#0f172a]">{msg.text}</p>
                   )}
                 </div>
               )}
@@ -345,9 +337,9 @@ export default function AdvisorPage() {
           ))}
 
           {isLoading && (
-            <div className="flex items-center gap-2.5 p-4 rounded-2xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400 animate-pulse">
-              <RefreshCw className="w-4 h-4 animate-spin text-cyan-400" />
-              <span>Analyzing atmospheric boundary layer & synthesizing grounded household heuristics...</span>
+            <div className="flex items-center gap-2.5 p-4 rounded-2xl bg-[#f3f2ee] border border-[#e2e8f0] text-xs text-[#475569]">
+              <RefreshCw className="w-4 h-4 animate-spin text-[#0f766e]" />
+              <span>Checking current air quality and preparing your answer...</span>
             </div>
           )}
         </div>
@@ -358,21 +350,21 @@ export default function AdvisorPage() {
             e.preventDefault();
             handleSendMessage();
           }}
-          className="flex items-center gap-3 border-t border-slate-800 pt-4"
+          className="flex items-center gap-3 border-t border-[#e2e8f0] pt-4"
         >
           <input
             type="text"
             value={inputQuery}
             onChange={(e) => setInputQuery(e.target.value)}
             aria-label="Environmental health query or prompt for AI Advisor"
-            placeholder="Ask a question about today's PM2.5, ventilation, sports, or purifier CADR..."
-            className="flex-1 px-4 py-3 rounded-2xl bg-slate-950 border border-slate-700/80 text-slate-100 placeholder-slate-500 text-xs focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500/30 shadow-inner"
+            placeholder="Ask a question about today's PM2.5, ventilation, outdoor exercise, or air purifiers..."
+            className="flex-1 px-4 py-3 rounded-2xl bg-white border border-[#e2e8f0] text-[#0f172a] placeholder-[#94a3b8] text-xs focus:outline-none focus:border-[#0f766e] focus:ring-1 focus:ring-[#0f766e]/30"
           />
           <button
             type="submit"
             disabled={isLoading || !inputQuery.trim()}
             aria-label="Submit environmental health query"
-            className="px-6 py-3 rounded-2xl bg-gradient-to-r from-teal-500 to-cyan-500 text-slate-950 font-bold text-xs flex items-center gap-2 hover:opacity-95 disabled:opacity-50 transition-opacity shadow-lg shadow-teal-500/25"
+            className="px-6 py-3 rounded-2xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-xs flex items-center gap-2 disabled:opacity-50 transition-colors shadow-sm"
           >
             <span>Ask</span>
             <Send className="w-3.5 h-3.5" />

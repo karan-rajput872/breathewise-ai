@@ -16,12 +16,12 @@ import { getResolvedHeroViewModel } from '../../lib/environmental-data/selectors
 import { formatTime } from '../../lib/utils/cn';
 
 function getContrastTextColor(category?: string | null): string {
-  if (!category) return '#020617';
+  if (!category) return '#0F172A';
   const c = category.toLowerCase();
   if (c.includes('severe') || c.includes('hazard') || c.includes('very poor')) {
     return '#FFFFFF';
   }
-  return '#020617';
+  return '#0F172A';
 }
 
 export function AirOverview() {
@@ -34,9 +34,9 @@ export function AirOverview() {
 
   if (isLoading || !aqiResult) {
     return (
-      <div className="w-full h-72 rounded-2xl bg-slate-900/60 border border-slate-800 animate-pulse flex items-center justify-center text-slate-500 text-sm">
-        <Wind className="w-6 h-6 animate-spin mr-3 text-teal-500" />
-        Synchronizing atmospheric sensors & CPCB sub-index model...
+      <div className="w-full h-64 rounded-2xl bg-white border border-slate-200 animate-pulse flex items-center justify-center text-slate-500 text-sm">
+        <Wind className="w-5 h-5 animate-spin mr-2.5 text-teal-700" />
+        Loading local air quality details...
       </div>
     );
   }
@@ -47,63 +47,53 @@ export function AirOverview() {
   const color = heroVM.colorCode;
 
   return (
-    <div className="mission-panel-glow hud-bracket relative overflow-hidden rounded-3xl p-6 sm:p-8 shadow-2xl">
-      {/* Decorative subtle background gradient blob */}
-      <div
-        className="absolute -top-24 -right-24 w-80 h-80 rounded-full blur-3xl opacity-20 pointer-events-none"
-        style={{ backgroundColor: color }}
-      />
-
-      <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-        {/* Left Column: Big AQI Gauge and Category */}
+    <div className="bw-card rounded-2xl p-6 sm:p-8">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Left Column: AQI Breakdown & CPCB Scale */}
         <div className="lg:col-span-5 flex flex-col items-start space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="telemetry-tag px-2.5 py-1 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-              Live Air Intelligence
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
+              {aqiResult.sourceType === 'OFFICIAL_CAAQMS_STATION' ? 'Measured Station' : 'Modeled Estimate'}
             </span>
             {isDemonstrationData && (
-              <span className="telemetry-tag px-2.5 py-1 rounded-full bg-amber-500/10 text-amber-300 border border-amber-500/30">
-                Demonstration Model
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
+                Sample Reference Data
               </span>
             )}
           </div>
 
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
               {profile.location.displayName}
-            </h1>
-            <p className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-slate-500" />
-              <span>Reported {formatTime(aqiResult.calculatedAt)}</span>
-              <span>•</span>
-              <span className="text-teal-400 font-medium">{aqiResult.standardDisplayName}</span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-slate-400" />
+              <span>Updated {formatTime(aqiResult.calculatedAt)}</span>
+              <span>·</span>
+              <span className="text-teal-700 font-medium">{aqiResult.standardDisplayName}</span>
             </p>
           </div>
 
-          {/* Big Number & Category Badge */}
-          <div className="flex items-baseline gap-4 pt-2">
-            <div
-              className="text-6xl sm:text-7xl font-black tracking-tighter"
-              style={{ color }}
-            >
+          <div className="flex items-baseline gap-4 pt-1">
+            <div className="text-5xl sm:text-6xl font-bold tracking-tight text-slate-900">
               {aqi !== null ? aqi : '--'}
             </div>
             <div className="space-y-1">
               <span
-                className="inline-block px-3 py-1 rounded-lg text-sm font-bold uppercase tracking-wider shadow-md"
+                className="inline-block px-3 py-1 rounded-lg text-xs font-bold uppercase tracking-wide"
                 style={{ backgroundColor: color, color: getContrastTextColor(category) }}
               >
                 {category}
               </span>
-              <p className="text-xs text-slate-300 font-medium">
-                Dominant: <strong className="text-white">{dominant || 'N/A'}</strong>
+              <p className="text-xs text-slate-600 font-medium">
+                Main pollutant: <strong className="text-slate-900">{dominant || 'Unavailable'}</strong>
               </p>
             </div>
           </div>
 
-          {/* CPCB Breakpoint scale mini bar */}
+          {/* CPCB Breakpoint Scale */}
           <div className="w-full space-y-1.5 pt-2">
-            <div className="h-2 w-full rounded-full bg-slate-800 flex overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-slate-100 flex overflow-hidden">
               <div className="w-[10%] bg-[#10B981]" title="Good (0-50)" />
               <div className="w-[10%] bg-[#84CC16]" title="Satisfactory (51-100)" />
               <div className="w-[20%] bg-[#F59E0B]" title="Moderate (101-200)" />
@@ -111,94 +101,93 @@ export function AirOverview() {
               <div className="w-[20%] bg-[#EF4444]" title="Very Poor (301-400)" />
               <div className="w-[20%] bg-[#7F1D1D]" title="Severe (401-500)" />
             </div>
-            <div className="flex justify-between text-[10px] text-slate-400">
-              <span>0 (Good)</span>
-              <span>100 (Sat.)</span>
-              <span>200 (Mod.)</span>
-              <span>300 (Poor)</span>
-              <span>400 (V.Poor)</span>
-              <span>500+ (Severe)</span>
+            <div className="flex justify-between text-[10px] text-slate-500">
+              <span>0 Good</span>
+              <span>100 Sat.</span>
+              <span>200 Mod.</span>
+              <span>300 Poor</span>
+              <span>400 V.Poor</span>
+              <span>500+ Severe</span>
             </div>
           </div>
         </div>
 
-        {/* Right Column: Health Guidance & Weather Telemetry */}
+        {/* Right Column: Health Guidance & Weather Context */}
         <div className="lg:col-span-7 space-y-5">
-          {/* Health & Caution Statements */}
-          <div className="p-4 rounded-xl bg-slate-800/60 border border-slate-700/60 space-y-3">
+          <div className="p-4 sm:p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
             <div className="flex items-start gap-3">
-              <ShieldAlert className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+              <ShieldAlert className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-semibold text-slate-200 uppercase tracking-wider">Health Impact Guidance</h4>
-                <p className="text-xs text-slate-300 mt-1 leading-relaxed">
+                <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
+                  General Health Context
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
                   {aqiResult.healthStatement}
                 </p>
               </div>
             </div>
 
-            <div className="border-t border-slate-700/40 pt-2.5 flex items-start gap-3">
-              <CheckCircle2 className="w-5 h-5 text-teal-400 shrink-0 mt-0.5" />
+            <div className="border-t border-slate-200 pt-3 flex items-start gap-3">
+              <CheckCircle2 className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-semibold text-slate-200 uppercase tracking-wider">Recommended Immediate Action</h4>
-                <p className="text-xs text-teal-200/90 mt-1 leading-relaxed">
+                <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wide">
+                  Suggested Household Step
+                </h4>
+                <p className="text-xs sm:text-sm text-slate-700 mt-1 leading-relaxed">
                   {aqiResult.cautionaryStatement}
                 </p>
               </div>
             </div>
           </div>
 
-          {/* Meteorological Dispersion Metrics */}
           {weather && (
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-slate-400 text-xs">
-                  <Thermometer className="w-3.5 h-3.5 text-rose-400" />
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                <div className="flex items-center justify-center gap-1 text-slate-500 text-xs">
+                  <Thermometer className="w-3.5 h-3.5 text-rose-600" />
                   <span>Temperature</span>
                 </div>
-                <div className="text-lg font-bold text-white">
+                <div className="text-lg font-bold text-slate-900">
                   {weather.temperature !== null ? `${weather.temperature}°C` : '--'}
                 </div>
-                <div className="text-[10px] text-slate-400">
+                <div className="text-[11px] text-slate-500">
                   {weather.apparentTemperature !== null ? `Feels ${weather.apparentTemperature}°C` : 'Feels --'}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-slate-400 text-xs">
-                  <Droplets className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Humidity & Dew</span>
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                <div className="flex items-center justify-center gap-1 text-slate-500 text-xs">
+                  <Droplets className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Humidity</span>
                 </div>
-                <div className="text-lg font-bold text-white">
+                <div className="text-lg font-bold text-slate-900">
                   {weather.humidity !== null ? `${weather.humidity}%` : '--'}
-                  {weather.dewPoint !== null && (
-                    <span className="text-xs font-mono text-cyan-300 ml-1">({weather.dewPoint}°C)</span>
-                  )}
                 </div>
-                <div className="text-[10px] text-slate-400">
-                  {weather.humidityCategory ? `${weather.humidityCategory} Comfort` : 'Unavailable'}
+                <div className="text-[11px] text-slate-500">
+                  {weather.dewPoint !== null ? `Dew point ${weather.dewPoint}°C` : 'Dew point --'}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-slate-400 text-xs">
-                  <Wind className="w-3.5 h-3.5 text-teal-400" />
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                <div className="flex items-center justify-center gap-1 text-slate-500 text-xs">
+                  <Wind className="w-3.5 h-3.5 text-teal-700" />
                   <span>Wind Speed</span>
                 </div>
-                <div className="text-lg font-bold text-white">
+                <div className="text-lg font-bold text-slate-900">
                   {weather.windSpeed !== null ? `${weather.windSpeed} km/h` : '--'}
                 </div>
-                <div className="text-[10px] font-medium" style={{ color: weather.isStagnantAir ? '#F87171' : '#34D399' }}>
-                  {weather.isStagnantAir !== null ? (weather.isStagnantAir ? 'Stagnant (Trap)' : 'Dispersive') : 'Unavailable'}
+                <div className="text-[11px] font-medium text-slate-600">
+                  {weather.isStagnantAir !== null ? (weather.isStagnantAir ? 'Low dispersion' : 'Active breeze') : 'Unavailable'}
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-center space-y-1">
-                <div className="flex items-center justify-center gap-1 text-slate-400 text-xs">
-                  <Compass className="w-3.5 h-3.5 text-amber-400" />
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-center space-y-1">
+                <div className="flex items-center justify-center gap-1 text-slate-500 text-xs">
+                  <Compass className="w-3.5 h-3.5 text-amber-600" />
                   <span>Ventilation</span>
                 </div>
-                <div className="text-lg font-bold text-teal-300">{weather.ventilationIndex || 'Unavailable'}</div>
-                <div className="text-[10px] text-slate-400">Outdoor Refresh</div>
+                <div className="text-lg font-bold text-teal-800">{weather.ventilationIndex || 'Unavailable'}</div>
+                <div className="text-[11px] text-slate-500">Air refresh</div>
               </div>
             </div>
           )}

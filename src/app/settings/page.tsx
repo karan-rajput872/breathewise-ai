@@ -138,54 +138,51 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-8 max-w-4xl mx-auto">
-      {/* Header Banner: Mission Control System Configuration & Sensor Calibration */}
-      <div className="mission-panel-glow hud-bracket rounded-3xl p-6 sm:p-8 space-y-3 relative overflow-hidden">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/30 text-cyan-300 telemetry-tag">
-          <Settings className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Mission Control • System Configuration & Privacy Calibration</span>
+      {/* Header Banner */}
+      <div className="bw-card p-6 sm:p-8 space-y-3">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-xs font-medium">
+          <Settings className="w-3.5 h-3.5 text-teal-700" />
+          <span>Profile &amp; Privacy</span>
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-black text-white tracking-tight">
-          Household Profile & Privacy Settings
+        <h1 className="text-3xl sm:text-4xl font-bold text-[#0f172a] tracking-tight">
+          Household Profile &amp; Privacy Settings
         </h1>
 
-        <p className="text-sm text-slate-300 leading-relaxed">
-          Manage your household&apos;s sensitivity parameters. All data is kept locally on your client machine in Guest Mode and is never logged to external advertising or medical profiling databases.
+        <p className="text-sm text-[#475569] leading-relaxed">
+          Manage your household&apos;s sensitivity preferences. All settings are stored locally on your device in Guest Mode and are never sent to external advertising or medical profiling services.
         </p>
 
-        <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px] font-mono text-cyan-300/80">
-          <span>DATA STORAGE: CLIENT AIR-GAPPED</span>
-          <span>•</span>
-          <span>EXTERNAL TELEMETRY LEAKAGE: 0%</span>
-          <span>•</span>
-          <span>GUEST MODE: VERIFIED</span>
+        <div className="flex flex-wrap items-center gap-3 pt-1 text-xs text-[#475569]">
+          <span className="px-2.5 py-1 rounded-full bg-[#f3f2ee] border border-[#e2e8f0]">Stored locally on your device</span>
+          <span className="px-2.5 py-1 rounded-full bg-[#f3f2ee] border border-[#e2e8f0]">No account required</span>
         </div>
       </div>
 
       {savedSuccess && (
-        <div className="p-4 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs flex items-center gap-2 animate-fadeIn font-mono">
-          <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-          <span>Household preferences saved and synchronized with air quality engine.</span>
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700" />
+          <span>Household preferences saved.</span>
         </div>
       )}
 
       {feedbackMessage && (
-        <div className="p-4 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-xs flex items-center gap-2 animate-fadeIn font-mono">
-          <CheckCircle2 className="w-4 h-4 text-cyan-400" />
+        <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 text-teal-900 text-xs flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 text-teal-700" />
           <span>{feedbackMessage}</span>
         </div>
       )}
 
       {/* Main Settings Card */}
-      <div className="mission-panel rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="flex items-center gap-2 pb-4 border-b border-slate-800">
-          <Users2 className="w-5 h-5 text-teal-400" />
-          <h2 className="text-base font-bold text-white">Household Demographics & Sensitivities</h2>
+      <div className="bw-card p-6 sm:p-8 space-y-6">
+        <div className="flex items-center gap-2 pb-4 border-b border-[#e2e8f0]">
+          <Users2 className="w-5 h-5 text-[#0f766e]" />
+          <h2 className="text-base font-semibold text-[#0f172a]">Household details &amp; sensitivities</h2>
         </div>
 
         <div className="space-y-4 text-xs">
           <div>
-            <label htmlFor="household-size" className="text-slate-300 block mb-1 font-semibold">Household Size (People):</label>
+            <label htmlFor="household-size" className="text-[#0f172a] block mb-1.5 font-semibold">Household size (people):</label>
             <input
               id="household-size"
               type="number"
@@ -193,72 +190,72 @@ export default function SettingsPage() {
               max="20"
               value={householdSize}
               onChange={(e) => setHouseholdSize(Number(e.target.value))}
-              className="w-full sm:w-48 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500"
+              className="w-full sm:w-48 px-3 py-2 rounded-xl bg-white border border-[#e2e8f0] text-[#0f172a] focus:outline-none focus:border-[#0f766e]"
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-            <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+            <label className="flex items-center gap-3 p-3 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] cursor-pointer hover:border-teal-300 transition-colors">
               <input
                 type="checkbox"
                 checked={hasChildren}
                 onChange={(e) => setHasChildren(e.target.checked)}
-                className="rounded text-teal-500 focus:ring-teal-400"
+                className="rounded text-[#0f766e] focus:ring-[#0f766e]"
               />
               <div>
-                <span className="font-semibold text-slate-200 block">Children (Under 14) present</span>
-                <span className="text-[10px] text-slate-400">Triggers pediatric outdoor exertion limits</span>
+                <span className="font-semibold text-[#0f172a] block">Children (under 14) in household</span>
+                <span className="text-[11px] text-[#475569]">Adds child-focused outdoor activity tips</span>
               </div>
             </label>
 
-            <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+            <label className="flex items-center gap-3 p-3 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] cursor-pointer hover:border-teal-300 transition-colors">
               <input
                 type="checkbox"
                 checked={hasElderly}
                 onChange={(e) => setHasElderly(e.target.checked)}
-                className="rounded text-teal-500 focus:ring-teal-400"
+                className="rounded text-[#0f766e] focus:ring-[#0f766e]"
               />
               <div>
-                <span className="font-semibold text-slate-200 block">Elderly (Over 65) present</span>
-                <span className="text-[10px] text-slate-400">Triggers morning smog & heart health warnings</span>
+                <span className="font-semibold text-[#0f172a] block">Older adults (65+) in household</span>
+                <span className="text-[11px] text-[#475569]">Highlights morning smog and pacing guidance</span>
               </div>
             </label>
 
-            <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+            <label className="flex items-center gap-3 p-3 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] cursor-pointer hover:border-teal-300 transition-colors">
               <input
                 type="checkbox"
                 checked={hasResp}
                 onChange={(e) => setHasResp(e.target.checked)}
-                className="rounded text-teal-500 focus:ring-teal-400"
+                className="rounded text-[#0f766e] focus:ring-[#0f766e]"
               />
               <div>
-                <span className="font-semibold text-slate-200 block">Respiratory Sensitivities (Asthma/COPD)</span>
-                <span className="text-[10px] text-slate-400">Enforces strict indoor air containment advice</span>
+                <span className="font-semibold text-[#0f172a] block">Breathing sensitivities (e.g., asthma)</span>
+                <span className="text-[11px] text-[#475569]">Prioritizes indoor air care and precaution alerts</span>
               </div>
             </label>
 
-            <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+            <label className="flex items-center gap-3 p-3 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] cursor-pointer hover:border-teal-300 transition-colors">
               <input
                 type="checkbox"
                 checked={outdoorWorker}
                 onChange={(e) => setOutdoorWorker(e.target.checked)}
-                className="rounded text-teal-500 focus:ring-teal-400"
+                className="rounded text-[#0f766e] focus:ring-[#0f766e]"
               />
               <div>
-                <span className="font-semibold text-slate-200 block">Daily Outdoor Worker in Family</span>
-                <span className="text-[10px] text-slate-400">Advises N95 mask rotation & nasal saline wash</span>
+                <span className="font-semibold text-[#0f172a] block">Daily outdoor worker in family</span>
+                <span className="text-[11px] text-[#475569]">Includes fit-checked mask and break reminders</span>
               </div>
             </label>
           </div>
 
-          <div className="pt-4 border-t border-slate-800 space-y-4">
+          <div className="pt-4 border-t border-[#e2e8f0] space-y-4">
             <div>
-              <label htmlFor="settings-commute-mode" className="text-slate-300 block mb-1 font-semibold">Primary Daily Commute Mode:</label>
+              <label htmlFor="settings-commute-mode" className="text-[#0f172a] block mb-1.5 font-semibold">Primary daily commute mode:</label>
               <select
                 id="settings-commute-mode"
                 value={commuteMode}
                 onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setCommuteMode(e.target.value as HouseholdProfile['commuteMode'])}
-                className="w-full sm:w-72 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500"
+                className="w-full sm:w-72 px-3 py-2 rounded-xl bg-white border border-[#e2e8f0] text-[#0f172a] focus:outline-none focus:border-[#0f766e]"
               >
                 <option value="two_wheeler">Two-Wheeler (Motorcycle / Scooter)</option>
                 <option value="car_combustion">Private Combustion Car</option>
@@ -269,7 +266,7 @@ export default function SettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="settings-commute-minutes" className="text-slate-300 block mb-1 font-semibold">One-Way Commute Duration (Minutes):</label>
+              <label htmlFor="settings-commute-minutes" className="text-[#0f172a] block mb-1.5 font-semibold">One-way commute duration (minutes):</label>
               <input
                 id="settings-commute-minutes"
                 type="number"
@@ -277,37 +274,37 @@ export default function SettingsPage() {
                 max="180"
                 value={commuteMinutes}
                 onChange={(e) => setCommuteMinutes(Number(e.target.value))}
-                className="w-full sm:w-48 px-3 py-2 rounded-lg bg-slate-800 border border-slate-700 text-white focus:outline-none focus:border-teal-500"
+                className="w-full sm:w-48 px-3 py-2 rounded-xl bg-white border border-[#e2e8f0] text-[#0f172a] focus:outline-none focus:border-[#0f766e]"
               />
             </div>
           </div>
 
-          <label className="flex items-center gap-3 p-3 rounded-xl bg-slate-800/40 border border-slate-800 cursor-pointer hover:border-slate-700 transition-colors">
+          <label className="flex items-center gap-3 p-3 rounded-xl bg-[#f3f2ee]/60 border border-[#e2e8f0] cursor-pointer hover:border-teal-300 transition-colors">
             <input
               type="checkbox"
               checked={purifierAvailable}
               onChange={(e) => setPurifierAvailable(e.target.checked)}
-              className="rounded text-teal-500 focus:ring-teal-400"
+              className="rounded text-[#0f766e] focus:ring-[#0f766e]"
             />
             <div>
-              <span className="font-semibold text-slate-200 block">Air Purifier currently owned and operational</span>
-              <span className="text-[10px] text-slate-400">Enables purifier filter maintenance and speed guidance</span>
+              <span className="font-semibold text-[#0f172a] block">Air purifier currently owned and working</span>
+              <span className="text-[11px] text-[#475569]">Includes purifier fan speed and filter reminders</span>
             </div>
           </label>
         </div>
 
         {/* Action Buttons */}
-        <div className="pt-4 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-slate-400 text-[11px]">
-            <Lock className="w-3.5 h-3.5 text-teal-400" />
-            <span>Encrypted local storage representation (Guest Mode)</span>
+        <div className="pt-4 border-t border-[#e2e8f0] flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-[#475569] text-xs">
+            <Lock className="w-3.5 h-3.5 text-[#0f766e]" />
+            <span>Stored locally in your browser (Guest Mode)</span>
           </div>
 
-          <div className="flex items-center gap-3 w-full sm:w-auto">
+          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
             <button
               type="button"
               onClick={handleReset}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs flex items-center gap-1.5 transition-colors"
+              className="px-4 py-2 rounded-xl bg-[#f3f2ee] hover:bg-[#e7e5df] text-[#0f172a] border border-[#e2e8f0] font-semibold text-xs flex items-center gap-1.5 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reset Defaults</span>
@@ -317,7 +314,7 @@ export default function SettingsPage() {
               ref={deleteTriggerBtnRef}
               type="button"
               onClick={() => setShowDeleteModal(true)}
-              className="px-4 py-2 rounded-xl bg-red-950/40 hover:bg-red-900/60 text-red-300 border border-red-800/60 font-semibold text-xs flex items-center gap-1.5 transition-colors focus:ring-2 focus:ring-red-400"
+              className="px-4 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold text-xs flex items-center gap-1.5 transition-colors focus:ring-2 focus:ring-red-400"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>Delete Data</span>
@@ -326,7 +323,7 @@ export default function SettingsPage() {
             <button
               type="button"
               onClick={handleSave}
-              className="px-6 py-2 rounded-xl bg-gradient-to-r from-teal-500 to-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5 hover:opacity-90 transition-opacity shadow-lg shadow-teal-500/20"
+              className="px-6 py-2 rounded-xl bg-[#0f766e] hover:bg-[#0d655e] text-white font-semibold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
             >
               <Save className="w-3.5 h-3.5" />
               <span>Save Changes</span>
@@ -337,30 +334,30 @@ export default function SettingsPage() {
 
       {/* IN-APP ACCESSIBLE DELETION CONFIRMATION MODAL (NO BROWSER POPUPS) */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
           <div
             ref={dialogRef}
             role="dialog"
             aria-modal="true"
             aria-labelledby="delete-dialog-title"
             aria-describedby="delete-dialog-desc"
-            className="bg-[#0b132b] border border-red-500/40 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
+            className="bg-white border border-red-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4"
           >
-            <div className="flex items-center justify-between text-red-400">
+            <div className="flex items-center justify-between text-red-700">
               <div className="flex items-center gap-2 font-bold text-base">
-                <AlertTriangle className="w-5 h-5 text-red-400" />
+                <AlertTriangle className="w-5 h-5 text-red-600" />
                 <h3 id="delete-dialog-title">Delete All Household Data?</h3>
               </div>
               <button
                 onClick={() => setShowDeleteModal(false)}
                 aria-label="Close dialog"
-                className="text-slate-400 hover:text-white p-1 rounded-lg"
+                className="text-[#475569] hover:text-[#0f172a] p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <p id="delete-dialog-desc" className="text-xs text-slate-300 leading-relaxed">
+            <p id="delete-dialog-desc" className="text-xs text-[#475569] leading-relaxed">
               Are you sure you want to permanently delete all stored household sensitivities, commute preferences, and local cache? The application will immediately revert to default Guest Mode.
             </p>
 
@@ -369,14 +366,14 @@ export default function SettingsPage() {
                 ref={cancelBtnRef}
                 type="button"
                 onClick={() => setShowDeleteModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 text-xs font-semibold hover:bg-slate-700 transition-colors focus:ring-2 focus:ring-slate-400"
+                className="px-4 py-2 rounded-xl bg-[#f3f2ee] text-[#0f172a] border border-[#e2e8f0] text-xs font-semibold hover:bg-[#e7e5df] transition-colors focus:ring-2 focus:ring-slate-400"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={confirmDeleteAction}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors shadow-lg shadow-red-600/30 focus:ring-2 focus:ring-red-400"
+                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition-colors shadow-sm focus:ring-2 focus:ring-red-400"
               >
                 Yes, Delete Data
               </button>
