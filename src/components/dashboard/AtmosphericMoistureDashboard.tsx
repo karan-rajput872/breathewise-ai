@@ -22,7 +22,7 @@ import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 
 export function AtmosphericMoistureDashboard() {
-  const { weather, hourly, isLoading } = useAirData();
+  const { weather, hourly, isLoading, aqiResult, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
   const [forecastHorizon, setForecastHorizon] = useState<'24h' | '48h'>('24h');
 
@@ -318,6 +318,24 @@ export function AtmosphericMoistureDashboard() {
               <Line type="monotone" dataKey="dewPoint" name="Dew Point (°C)" stroke="#4f46e5" strokeWidth={2} strokeDasharray="4 4" dot={false} />
             </AreaChart>
           </ResponsiveContainer>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-500 bg-[#faf9f6] border border-slate-200 rounded-xl p-3">
+          <div>
+            <strong className="text-slate-700 block">Metric &amp; Units</strong>
+            Relative Humidity (%), Temp (°C), Dew Point (°C)
+          </div>
+          <div>
+            <strong className="text-slate-700 block">Type &amp; Range</strong>
+            {isDemonstrationData ? 'Illustrative Demo Forecast' : 'Modeled Forecast'} · Next {forecastHorizon === '24h' ? '24 hours' : '48 hours'}
+          </div>
+          <div>
+            <strong className="text-slate-700 block">Source &amp; Updated</strong>
+            {isDemonstrationData ? 'Demo Dataset' : 'Open-Meteo'} · {aqiResult?.observationTime ? new Date(aqiResult.observationTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent'}
+          </div>
+          <div>
+            <strong className="text-slate-700 block">Limitations</strong>
+            Outdoor model-grid forecast; indoor moisture depends on ventilation &amp; room use.
+          </div>
         </div>
       </div>
     </div>

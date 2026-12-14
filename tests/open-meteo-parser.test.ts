@@ -194,11 +194,12 @@ describe('BreatheWise AI — Real Open-Meteo Fetch & Telemetry Parser Regression
     // Equator / Prime Meridian canonical ID
     expect(res.aqiResult.canonicalLocationId).toBe('0.0000,0.0000');
     // Current zero telemetry
-    expect(res.weather.temperature).toBe(0);
-    expect(res.weather.windSpeed).toBe(0);
-    expect(res.weather.precipitation).toBe(0);
-    expect(res.weather.weatherCode).toBe(0);
-    expect(res.weather.conditionText).toBe('Clear Sky');
+    expect(res.weather).not.toBeNull();
+    expect(res.weather!.temperature).toBe(0);
+    expect(res.weather!.windSpeed).toBe(0);
+    expect(res.weather!.precipitation).toBe(0);
+    expect(res.weather!.weatherCode).toBe(0);
+    expect(res.weather!.conditionText).toBe('Clear Sky');
     // Hourly zero telemetry
     expect(res.hourly[0].temperature).toBe(0);
     expect(res.hourly[0].windSpeed).toBe(0);
@@ -214,8 +215,9 @@ describe('BreatheWise AI — Real Open-Meteo Fetch & Telemetry Parser Regression
     });
 
     const res = await fetchLiveAirQuality(28.6139, 77.2090, 'Delhi');
-    expect(res.weather.temperature).toBeNull();
-    expect(res.weather.absoluteHumidity).toBeNull();
+    expect(res.weather).not.toBeNull();
+    expect(res.weather!.temperature).toBeNull();
+    expect(res.weather!.absoluteHumidity).toBeNull();
   });
 
   it('10. preserves missing current humidity as null and sets dependent moisture metrics to null', async () => {
@@ -227,10 +229,11 @@ describe('BreatheWise AI — Real Open-Meteo Fetch & Telemetry Parser Regression
     });
 
     const res = await fetchLiveAirQuality(28.6139, 77.2090, 'Delhi');
-    expect(res.weather.humidity).toBeNull();
-    expect(res.weather.absoluteHumidity).toBeNull();
-    expect(res.weather.vaporPressure).toBeNull();
-    expect(res.weather.wetBulbTemperature).toBeNull();
+    expect(res.weather).not.toBeNull();
+    expect(res.weather!.humidity).toBeNull();
+    expect(res.weather!.absoluteHumidity).toBeNull();
+    expect(res.weather!.vaporPressure).toBeNull();
+    expect(res.weather!.wetBulbTemperature).toBeNull();
   });
 
   it('11. preserves missing current wind speed as null, sets isStagnantAir to null, and ventilation to Unavailable', async () => {
@@ -241,10 +244,11 @@ describe('BreatheWise AI — Real Open-Meteo Fetch & Telemetry Parser Regression
     });
 
     const res = await fetchLiveAirQuality(28.6139, 77.2090, 'Delhi');
-    expect(res.weather.windSpeed).toBeNull();
+    expect(res.weather).not.toBeNull();
+    expect(res.weather!.windSpeed).toBeNull();
     // Missing wind MUST NOT be classified as stagnant or non-stagnant
-    expect(res.weather.isStagnantAir).toBeNull();
-    expect(res.weather.ventilationIndex).toBe('Unavailable');
+    expect(res.weather!.isStagnantAir).toBeNull();
+    expect(res.weather!.ventilationIndex).toBe('Unavailable');
   });
 
   it('12. preserves missing current weather code as null and displays Condition Unavailable', async () => {
@@ -255,9 +259,10 @@ describe('BreatheWise AI — Real Open-Meteo Fetch & Telemetry Parser Regression
     });
 
     const res = await fetchLiveAirQuality(28.6139, 77.2090, 'Delhi');
-    expect(res.weather.weatherCode).toBeNull();
-    expect(res.weather.conditionText).toBe('Condition Unavailable');
-    expect(res.weather.conditionText).not.toBe('Clear Sky');
+    expect(res.weather).not.toBeNull();
+    expect(res.weather!.weatherCode).toBeNull();
+    expect(res.weather!.conditionText).toBe('Condition Unavailable');
+    expect(res.weather!.conditionText).not.toBe('Clear Sky');
   });
 
   it('13. sets observationTime to undefined when API current.time is missing', async () => {

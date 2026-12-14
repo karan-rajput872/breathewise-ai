@@ -242,19 +242,20 @@ export function formatDataProvenance(
   if (aqiResult.sourceType === 'UNKNOWN') {
     return 'Unverified External Data Source';
   }
+  const staleSuffix = aqiResult.freshnessStatus === 'STALE' || aqiResult.isCached ? ' (Cached / Stale)' : '';
   if (aqiResult.sourceType === 'OFFICIAL_CAAQMS_STATION') {
-    return 'CPCB CAAQMS Terrestrial Station';
+    return `CPCB CAAQMS Terrestrial Station${staleSuffix}`;
   }
   if (aqiResult.sourceType === 'ATMOSPHERIC_MODEL_GRID') {
-    return 'Open-Meteo High-Resolution Model Grid';
+    return `Open-Meteo High-Resolution Model Grid${staleSuffix}`;
   }
   if (aqiResult.sourceType === 'VERIFIED_SENSOR') {
-    return 'Verified Atmospheric Sensor Network';
+    return `Verified Atmospheric Sensor Network${staleSuffix}`;
   }
   if (aqiResult.sourceType === 'HISTORICAL_OBSERVATION') {
-    return 'Historical Environmental Observation';
+    return `Historical Environmental Observation${staleSuffix}`;
   }
-  return aqiResult.dataSource || 'Environmental Telemetry Feed';
+  return `${aqiResult.dataSource || 'Environmental Telemetry Feed'}${staleSuffix}`;
 }
 
 /**
@@ -304,7 +305,7 @@ export function getResolvedBadgeViewModel(
       category = resolvedAqiResult.category;
       colorCode = resolvedAqiResult.colorCode || getCategoryColor(getCategoryFromAQI(aqi));
       provenanceText = formatDataProvenance(resolvedAqiResult, isDemo);
-      isLive = !isDemo;
+      isLive = !isDemo && resolvedAqiResult.freshnessStatus !== 'STALE';
     } else {
       // Selected but null/incomplete: preserve null faithfully
       aqi = null;
@@ -448,14 +449,14 @@ export function getResolvedTableViewModel(
     | null
     | undefined
     | {
-        aqiResult?: AQICalculationResult | null;
-        profileLoc?: LocationIdentity | null;
-        locationName?: string;
-        country?: string;
-        latitude?: number;
-        longitude?: number;
-        isDemo?: boolean;
-      },
+      aqiResult?: AQICalculationResult | null;
+      profileLoc?: LocationIdentity | null;
+      locationName?: string;
+      country?: string;
+      latitude?: number;
+      longitude?: number;
+      isDemo?: boolean;
+    },
   argIsDemo: boolean = false
 ): TableViewModel {
   let aqiResult: AQICalculationResult | null | undefined;

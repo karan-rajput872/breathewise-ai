@@ -1,17 +1,24 @@
 'use client';
 
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
 import { isLocationSelected } from '../../lib/environmental-data/selectors';
-import { ChevronLeft, ChevronRight, MapPin, CheckCircle2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, MapPin, CheckCircle2, Search } from 'lucide-react';
 
 export function StationSelector() {
   const { aqiResult, isLoading, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
+  const [filterQuery, setFilterQuery] = useState('');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const activeCardRef = useRef<HTMLButtonElement>(null);
+
+  const filteredCities = GLOBAL_MONITORING_CITIES.filter((c) => {
+    const q = filterQuery.trim().toLowerCase();
+    if (!q) return true;
+    return c.name.toLowerCase().includes(q) || c.country.toLowerCase().includes(q);
+  });
 
   const getBadgeStyle = (aqi: number | null | undefined) => {
     if (aqi === null || aqi === undefined) {
@@ -52,18 +59,29 @@ export function StationSelector() {
 
   return (
     <div className="bw-card rounded-2xl p-4 sm:p-5 space-y-3">
-      <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-teal-700" />
           <h2 className="text-sm font-bold text-slate-900">
             Quick City Selector
           </h2>
           <span className="text-xs text-slate-500 hidden sm:inline">
-            · {GLOBAL_MONITORING_CITIES.length} cities (select one to load current data)
+            · {filteredCities.length} of {GLOBAL_MONITORING_CITIES.length} cities
           </span>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
+          <div className="relative">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="text"
+              value={filterQuery}
+              onChange={(e) => setFilterQuery(e.target.value)}
+              aria-label="Filter preset cities by name or country"
+              placeholder="Filter city or country..."
+              className="pl-8 pr-3 py-1 rounded-lg bg-[#faf9f6] border border-slate-200 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 w-40 sm:w-48"
+            />
+          </div>
           <button
             type="button"
             onClick={() => scroll('left')}
@@ -91,7 +109,11 @@ export function StationSelector() {
         aria-label="Global monitoring stations"
         className="flex items-center gap-3 overflow-x-auto pb-2 pt-1 scroll-smooth"
       >
-        {GLOBAL_MONITORING_CITIES.map((city) => {
+        {filteredCities.length === 0 ? (
+          <div className="text-xs text-slate-500 py-3 px-2">
+            No preset cities match &ldquo;{filterQuery}&rdquo;. Try the top search bar for global lookup.
+          </div>
+        ) : filteredCities.map((city) => {
           const isSelected = isLocationSelected(city, profile.location);
 
           const resolvedAqi = isSelected
@@ -107,11 +129,10 @@ export function StationSelector() {
               role="tab"
               aria-selected={isSelected}
               onClick={() => handleSelectCity(city)}
-              className={`flex-shrink-0 w-[180px] sm:w-[195px] p-3.5 rounded-xl border text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${
-                isSelected
+              className={`flex-shrink-0 w-[180px] sm:w-[195px] p-3.5 rounded-xl border text-left transition-all outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${isSelected
                   ? 'bg-teal-50/70 border-teal-600 ring-1 ring-teal-600/30 shadow-sm'
                   : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
-              }`}
+                }`}
             >
               <div className="flex items-center justify-between text-[11px]">
                 <span className="text-slate-500 font-medium truncate max-w-[110px]">
@@ -148,10 +169,10 @@ export function StationSelector() {
               <div className="mt-1.5 text-[10px] text-slate-500 truncate">
                 {isSelected
                   ? (isDemonstrationData
-                      ? 'Sample reference'
-                      : aqiResult?.sourceType === 'OFFICIAL_CAAQMS_STATION'
-                        ? 'Measured station'
-                        : 'Modeled estimate')
+                    ? 'Sample reference'
+                    : aqiResult?.sourceType === 'OFFICIAL_CAAQMS_STATION'
+                      ? 'Measured station'
+                      : 'Modeled estimate')
                   : 'Preset reference'}
               </div>
             </button>

@@ -14,7 +14,7 @@ import { useAirData } from '../../lib/context/AirDataContext';
 import { TrendingUp, Clock, Wind } from 'lucide-react';
 
 export function TrendChart() {
-  const { hourly, isLoading } = useAirData();
+  const { hourly, isLoading, aqiResult, isDemonstrationData } = useAirData();
 
   if (isLoading) {
     return (
@@ -132,6 +132,26 @@ export function TrendChart() {
           <Wind className="w-3.5 h-3.5" />
           Air typically disperses best between 12:00 PM and 4:00 PM.
         </span>
+      </div>
+
+      {/* Explicit Chart Metadata & Limitations */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-500 bg-[#faf9f6] border border-slate-200 rounded-xl p-3">
+        <div>
+          <strong className="text-slate-700 block">Metric &amp; Units</strong>
+          PM2.5 (µg/m³), Wind (km/h)
+        </div>
+        <div>
+          <strong className="text-slate-700 block">Type &amp; Range</strong>
+          {isDemonstrationData ? 'Illustrative Demo Forecast' : 'Modeled Forecast'} · Next 48 hours
+        </div>
+        <div>
+          <strong className="text-slate-700 block">Source &amp; Updated</strong>
+          {isDemonstrationData ? 'Demo Dataset' : 'Open-Meteo'} · {aqiResult?.observationTime ? new Date(aqiResult.observationTime).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Recent'}
+        </div>
+        <div>
+          <strong className="text-slate-700 block">Limitations</strong>
+          Regional model grid; street-level traffic or indoor smoke may differ.
+        </div>
       </div>
 
       {/* Screen Reader Accessible Data Alternative */}

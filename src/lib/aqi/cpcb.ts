@@ -321,11 +321,20 @@ export function calculateCPCBAQI(
   const category: AQICategory = hasSufficientData && aqi !== null ? getCategoryFromAQI(aqi) : 'Insufficient Data';
   const statements = getHealthStatements(category, dominantPollutant);
 
+  let standardDisplayName = 'Indian National Air Quality Index (CPCB 2014 Standard)';
+  if (sourceType === 'DEMONSTRATION' || isDemo) {
+    standardDisplayName = 'Sample CPCB AQI (Reference Demo)';
+  } else if (sourceType === 'UNAVAILABLE') {
+    standardDisplayName = 'CPCB 2014 Standard (Reading Unavailable)';
+  } else if (sourceType === 'ATMOSPHERIC_MODEL_GRID' || qualityStatus === 'ESTIMATED') {
+    standardDisplayName = 'Estimated CPCB AQI (Indian CPCB 2014 Formula)';
+  }
+
   return {
     aqi,
     category,
     standard: 'CPCB_INDIA',
-    standardDisplayName: 'Indian National Air Quality Index (CPCB 2014 Standard)',
+    standardDisplayName,
     dominantPollutant: hasSufficientData ? dominantPollutant : (dominantPollutant ? `${dominantPollutant} (Indicative Only)` : null),
     subIndices,
     isDemonstrationData: isDemo,

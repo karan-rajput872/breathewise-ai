@@ -414,18 +414,17 @@ describe('BreatheWise AI — Real Production Selectors & Cross-Component Consist
     expect(liveRes.state!.aqiResult.canonicalLocationId).toBe('28.6139,77.2090');
     expect(liveRes.state!.error).toBeNull();
 
-    // Case B: Network failure gracefully triggers calibrated demonstration fallback
-    const failRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => {
+    // Case B: Network failure for uncached location returns truthful UNAVAILABLE (no demo fallback)
+    const failRes = await coordinator.fetchForLocation(19.0760, 72.8777, 'Mumbai', async () => {
       throw new Error('503 Service Unavailable');
     });
 
     expect(failRes.isStale).toBe(false);
     expect(failRes.state).not.toBeNull();
-    expect(failRes.state!.isDemonstrationData).toBe(true);
-    expect(failRes.state!.aqiResult.sourceType).toBe('DEMONSTRATION');
-    expect(failRes.state!.aqiResult.qualityStatus).toBe('SYNTHETIC_DEMO');
-    expect(failRes.state!.aqiResult.canonicalLocationId).toBeUndefined(); // Demo data must NEVER be attributed to user coords
-    expect(failRes.state!.error).toContain('synthetic demonstration');
+    expect(failRes.state!.isDemonstrationData).toBe(false);
+    expect(failRes.state!.aqiResult.sourceType).toBe('UNAVAILABLE');
+    expect(failRes.state!.aqiResult.aqi).toBeNull();
+    expect(failRes.state!.error).toContain('Current reading unavailable');
 
     // Case C: Sequence matching & stale request elimination (Rapid Delhi -> Mumbai switch)
     type FetchResponse = {

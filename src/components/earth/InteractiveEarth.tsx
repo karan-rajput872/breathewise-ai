@@ -13,6 +13,8 @@ import {
   isLocationSelected,
   isValidCoordinate,
 } from '../../lib/environmental-data/selectors';
+import { GlobeLayerKey, resolveLayerReading } from '../../lib/environmental-data/globeControls';
+import { HourlyForecastItem } from '../../types/air';
 import {
   RotateCw,
   Compass,
@@ -226,10 +228,23 @@ function vector3ToLatLon(vec: THREE.Vector3): { lat: number; lon: number } {
   return { lat: Number(lat.toFixed(2)), lon: Number(lon.toFixed(2)) };
 }
 
-export default function InteractiveEarth() {
+export interface InteractiveEarthProps {
+  activeLayer?: GlobeLayerKey;
+  forecastItem?: HourlyForecastItem | null;
+}
+
+export default function InteractiveEarth({
+  activeLayer = 'aqi',
+  forecastItem = null,
+}: InteractiveEarthProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { aqiResult, weather, selectLocation, isDemonstrationData } = useAirData();
+  const { aqiResult, weather, selectLocation, isDemonstrationData, readingStatus } = useAirData();
   const { profile } = useProfile();
+
+  const layerReading = useMemo(
+    () => resolveLayerReading(aqiResult, activeLayer, forecastItem),
+    [aqiResult, activeLayer, forecastItem]
+  );
 
   // Stable refs for animation loop access without re-mounting WebGL
   const profileRef = useRef(profile);
@@ -250,6 +265,7 @@ export default function InteractiveEarth() {
   const [showBorders, setShowBorders] = useState(true);
   const [zoomLevel, setZoomLevel] = useState<GeographicZoomLevel>('PLANET');
   const [webglSupported] = useState(checkWebGLSupported);
+  const [contextLost, setContextLost] = useState(false);
   const [hoveredCityId, setHoveredCityId] = useState<string | null>(null);
 
   // Critical architectural stability refs (one renderer, one loop, zero per-frame React state)
@@ -394,6 +410,12 @@ export default function InteractiveEarth() {
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
     rendererRef.current = renderer;
+
+    const handleContextLost = (event: Event) => {
+      event.preventDefault();
+      setContextLost(true);
+    };
+    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
 
     // 3. Globe Master Group
     const globeGroup = new THREE.Group();
@@ -845,6 +867,7 @@ export default function InteractiveEarth() {
       cloudsMaterial.dispose();
       atmosphereMaterial.dispose();
       starsMaterial.dispose();
+      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.dispose();
     };
   }, [sunDirectionView, webglSupported]);
@@ -898,14 +921,25 @@ export default function InteractiveEarth() {
     autoRotateBlendRef.current = 0;
   };
 
-  if (!webglSupported) {
+  if (!webglSupported || contextLost) {
     return (
-      <div className="relative w-full h-[440px] sm:h-[520px] lg:h-[600px] rounded-[32px] overflow-hidden bg-[#040816] flex flex-col items-center justify-center p-8 text-center border border-slate-800/80">
-        <AlertCircle className="w-10 h-10 text-cyan-400 mb-3" />
-        <h3 className="text-lg font-bold text-white">Planetary WebGL Acceleration Unavailable</h3>
-        <p className="text-xs text-slate-400 max-w-md mt-1">
-          Your browser environment does not support WebGL hardware rendering. Switching to 2D Atmospheric telemetry mode.
-        </p>
+      <div className="relative w-full h-[440px] sm:h-[520px] lg:h-[600px] rounded-[32px] overflow-hidden bg-[#040816] flex flex-col items-center justify-center p-8 text-center border border-slate-800/80 space-y-4">
+        <AlertCircle className="w-10 h-10 text-teal-400" />
+        <div className="space-y-1.5 max-w-md">
+          <h3 className="text-lg font-bold text-white">3D Globe Unavailable in This Browser</h3>
+          <p className="text-xs text-slate-300 leading-relaxed">
+            WebGL hardware rendering is disabled or unsupported here. You can still inspect live readings in the summary cards or open the 2D interactive air-quality map.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/explorer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition-colors"
+          >
+            <MapIcon className="w-4 h-4" />
+            <span>Open 2D Air Quality Map</span>
+          </Link>
+        </div>
       </div>
     );
   }
@@ -1006,31 +1040,53 @@ export default function InteractiveEarth() {
                   : 'w-7 h-7 text-[11px] opacity-90 hover:opacity-100'
                   }`}
               >
-                {badgeVM.displayAqiText}
+                {badgeVM.isSelected && (activeLayer !== 'aqi' || forecastItem)
+                  ? layerReading.valueText
+                  : badgeVM.displayAqiText}
               </div>
 
               {/* Reference-Inspired City Info Card on Selected or Hover */}
               {badgeVM.isSelected ? (
                 <div
-                  className={`hidden sm:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 w-56 rounded-xl bg-[#0b132b]/95 border border-white/15 shadow-2xl backdrop-blur-xl pointer-events-none transition-all duration-300 overflow-hidden ${showPopup ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+                  className={`hidden sm:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 w-60 rounded-xl bg-[#0b132b]/95 border border-white/15 shadow-2xl backdrop-blur-xl pointer-events-none transition-all duration-300 overflow-hidden ${showPopup ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
                     }`}
                 >
                   <div className="px-3 py-1.5 bg-white/[0.04] border-b border-white/10 flex items-center justify-between text-[10px]">
                     <span className="font-semibold text-white truncate max-w-[140px]">
                       {city.name}, {city.countryCode || city.country}
                     </span>
-                    <span className="text-sky-300 font-mono">{badgeVM.isDemo ? 'DEMO' : 'LIVE'}</span>
+                    <span className="text-sky-300 font-mono uppercase">
+                      {forecastItem
+                        ? 'FORECAST'
+                        : readingStatus === 'demo'
+                          ? 'DEMO'
+                          : readingStatus === 'stale'
+                            ? 'STALE'
+                            : readingStatus === 'modeled'
+                              ? 'MODELED'
+                              : readingStatus === 'unavailable'
+                                ? 'UNAVAILABLE'
+                                : 'LIVE'}
+                    </span>
                   </div>
                   <div className="p-2.5 flex items-center gap-2.5">
                     <div
                       style={{ backgroundColor: bg, color: text }}
-                      className="px-2 py-1 rounded-lg text-center shrink-0 min-w-[44px]"
+                      className="px-2 py-1 rounded-lg text-center shrink-0 min-w-[48px]"
                     >
-                      <div className="text-sm font-black leading-none">{badgeVM.displayAqiText}</div>
-                      <div className="text-[8px] font-bold uppercase mt-0.5 opacity-80">AQI</div>
+                      <div className="text-sm font-black leading-none">
+                        {activeLayer !== 'aqi' || forecastItem
+                          ? layerReading.valueText
+                          : badgeVM.displayAqiText}
+                      </div>
+                      <div className="text-[8px] font-bold uppercase mt-0.5 opacity-80">
+                        {activeLayer === 'aqi' ? 'AQI' : layerReading.unitText}
+                      </div>
                     </div>
                     <div className="text-[11px] font-semibold text-slate-100 leading-tight">
-                      {badgeVM.category}
+                      {activeLayer !== 'aqi' || forecastItem
+                        ? layerReading.categoryOrSubIndex
+                        : badgeVM.category}
                     </div>
                   </div>
                   <div className="px-2.5 py-1.5 bg-white/[0.03] border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300 font-mono">

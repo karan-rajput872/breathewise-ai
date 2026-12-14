@@ -177,12 +177,66 @@ export const DEMONSTRATION_AIR_DATA = {
   },
 };
 
+export const STALE_OBSERVATION_THRESHOLD_MS = 90 * 60 * 1000;
+
+export function createUnavailableAirQualityResult(
+  locationName: string = 'Current Location',
+  lat?: number,
+  lon?: number,
+  reason: string = 'Current reading unavailable: upstream air-quality provider could not be reached.'
+): AQICalculationResult {
+  const hasCoords = typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon);
+  const unavailableResult = calculateCPCBAQI(
+    {},
+    {
+      dataSource: `Open-Meteo Atmospheric Grid (${locationName})`,
+      sourceType: 'UNAVAILABLE',
+      qualityStatus: 'INDICATIVE',
+      freshnessStatus: 'OFFLINE',
+      isDemo: false,
+      stationOrGridName: hasCoords ? `Grid Point: ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E` : locationName,
+      stationCoordinates: hasCoords ? { latitude: lat, longitude: lon } : undefined,
+    }
+  );
+  unavailableResult.canonicalLocationId = hasCoords ? `${lat.toFixed(4)},${lon.toFixed(4)}` : undefined;
+  unavailableResult.observationTime = undefined;
+  unavailableResult.retrievalTime = new Date().toISOString();
+  unavailableResult.dataCompleteness.explanation = reason;
+  return unavailableResult;
+}
+
+export function createDemonstrationSample(): {
+  aqiResult: AQICalculationResult;
+  weather: WeatherData;
+  hourly: HourlyForecastItem[];
+} {
+  const demoResult = calculateCPCBAQI(
+    DEMONSTRATION_AIR_DATA.current,
+    {
+      dataSource: 'Sample Reference Dataset (Illustrative Demo)',
+      sourceType: 'DEMONSTRATION',
+      qualityStatus: 'SYNTHETIC_DEMO',
+      freshnessStatus: 'OFFLINE',
+      isDemo: true,
+      stationOrGridName: 'Sample Reference City (Demo)',
+    }
+  );
+  demoResult.canonicalLocationId = undefined;
+  demoResult.observationTime = undefined;
+  demoResult.retrievalTime = new Date().toISOString();
+  return {
+    aqiResult: demoResult,
+    weather: DEMONSTRATION_AIR_DATA.weather,
+    hourly: generateDemonstrationHourly(),
+  };
+}
+
 export async function fetchLiveAirQuality(
   lat: number,
   lon: number,
   locationName: string = 'Current Location',
   signal?: AbortSignal
-): Promise<{ aqiResult: AQICalculationResult; weather: WeatherData; hourly: HourlyForecastItem[]; isFallback: boolean }> {
+): Promise<{ aqiResult: AQICalculationResult; weather: WeatherData | null; hourly: HourlyForecastItem[]; isFallback: boolean; error?: string }> {
   try {
     // 1. Fetch Air Quality from Open-Meteo
     const aqiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,sulphur_dioxide,ozone&hourly=pm10,pm2_5,nitrogen_dioxide,ozone&forecast_days=2&timezone=auto`;
@@ -212,13 +266,16 @@ export async function fetchLiveAirQuality(
       co: currAqi.carbon_monoxide ? currAqi.carbon_monoxide / 1000 : null, // convert µg/m³ to mg/m³
     };
 
+    const parsedObsMs = currAqi.time ? new Date(currAqi.time).getTime() : NaN;
+    const isObservationStale = Number.isFinite(parsedObsMs) && (Date.now() - parsedObsMs > STALE_OBSERVATION_THRESHOLD_MS);
+
     const cpcbResult = calculateCPCBAQI(
       rawPollutants,
       {
         dataSource: `Open-Meteo Atmospheric Grid (${locationName})`,
         sourceType: 'ATMOSPHERIC_MODEL_GRID',
         qualityStatus: 'ESTIMATED',
-        freshnessStatus: 'LIVE',
+        freshnessStatus: isObservationStale ? 'STALE' : 'RECENT',
         stationOrGridName: `Grid Point: ${lat.toFixed(2)}°N, ${lon.toFixed(2)}°E`,
         stationCoordinates: { latitude: lat, longitude: lon },
       }
@@ -228,6 +285,9 @@ export async function fetchLiveAirQuality(
     cpcbResult.canonicalLocationId = `${lat.toFixed(4)},${lon.toFixed(4)}`;
     cpcbResult.observationTime = currAqi.time || undefined;
     cpcbResult.retrievalTime = new Date().toISOString();
+    cpcbResult.timezone = typeof aqiJson.timezone === 'string'
+      ? aqiJson.timezone
+      : (typeof weatherJson.timezone === 'string' ? weatherJson.timezone : undefined);
 
     const windSpeedKmH = currWeather.wind_speed_10m !== undefined && currWeather.wind_speed_10m !== null
       ? Number(Number(currWeather.wind_speed_10m).toFixed(1))
@@ -387,25 +447,14 @@ export async function fetchLiveAirQuality(
       throw error;
     }
 
-    console.warn('Live environmental API unavailable, activating synthetic DEMONSTRATION DATA:', error);
-    const fallbackResult = calculateCPCBAQI(
-      DEMONSTRATION_AIR_DATA.current,
-      {
-        dataSource: 'Synthetic Illustrative Demonstration Grid',
-        sourceType: 'DEMONSTRATION',
-        qualityStatus: 'SYNTHETIC_DEMO',
-        freshnessStatus: 'OFFLINE',
-        isDemo: true,
-      }
-    );
-    fallbackResult.canonicalLocationId = undefined;
-    fallbackResult.observationTime = undefined;
-    fallbackResult.retrievalTime = new Date().toISOString();
+    const reason = 'Current reading unavailable: upstream air-quality provider could not be reached.';
+    console.warn('Live environmental API unavailable:', error);
     return {
-      aqiResult: fallbackResult,
-      weather: DEMONSTRATION_AIR_DATA.weather,
-      hourly: generateDemonstrationHourly(),
-      isFallback: true,
+      aqiResult: createUnavailableAirQualityResult(locationName, lat, lon, reason),
+      weather: null,
+      hourly: [],
+      isFallback: false,
+      error: reason,
     };
   }
 }

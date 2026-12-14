@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { AirDataCoordinator } from '../src/lib/context/AirDataContext';
-import { fetchLiveAirQuality } from '../src/lib/services/open-meteo';
-import { calculateCPCBAQI } from '../src/lib/aqi/cpcb';
+import { AirDataCoordinator, deriveReadingStatus } from '../src/lib/context/AirDataContext';
+import { fetchLiveAirQuality, createDemonstrationSample } from '../src/lib/services/open-meteo';
+import { calculateCPCBAQI, calculateSubIndex, getCategoryFromAQI } from '../src/lib/aqi/cpcb';
 import { WeatherData, RawPollutantData } from '../src/types/air';
 
 /**
@@ -102,45 +102,59 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
 
     expect(res.isStale).toBe(false);
     expect(res.state).not.toBeNull();
-    expect(res.state!.isDemonstrationData).toBe(true);
-    expect(res.state!.error).toContain('synthetic demonstration');
+    expect(res.state!.isDemonstrationData).toBe(false);
+    expect(res.state!.aqiResult.sourceType).toBe('UNAVAILABLE');
+    expect(res.state!.aqiResult.aqi).toBeNull();
+    expect(res.state!.error).toContain('Current reading unavailable');
   });
 
-  it('4. strictly attributes synthetic fallback with SYNTHETIC_DEMO, DEMONSTRATION, and undefined canonical ID', async () => {
+  it('4. strictly attributes initial outage as UNAVAILABLE (never auto-substituting demo AQI)', async () => {
     const coordinator = new AirDataCoordinator();
     const res = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => {
       throw new Error('503 Service Unavailable');
     });
 
-    expect(res.state!.isDemonstrationData).toBe(true);
-    expect(res.state!.aqiResult.sourceType).toBe('DEMONSTRATION');
-    expect(res.state!.aqiResult.qualityStatus).toBe('SYNTHETIC_DEMO');
+    expect(res.state!.isDemonstrationData).toBe(false);
+    expect(res.state!.aqiResult.sourceType).toBe('UNAVAILABLE');
+    expect(res.state!.aqiResult.aqi).toBeNull();
     expect(res.state!.aqiResult.freshnessStatus).toBe('OFFLINE');
-    expect(res.state!.aqiResult.canonicalLocationId).toBeUndefined();
     expect(res.state!.aqiResult.observationTime).toBeUndefined();
   });
 
-  it('5. recovers seamlessly from synthetic fallback to live data when connectivity returns', async () => {
+  it('5. serves cached STALE reading when a previously succeeded location fails refresh, then recovers', async () => {
     const coordinator = new AirDataCoordinator();
 
-    // 1. Initial Failure -> Demonstration Mode
-    const failRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => {
-      throw new Error('500 Internal Error');
-    });
-    expect(failRes.state!.isDemonstrationData).toBe(true);
-    expect(failRes.state!.error).not.toBeNull();
-
-    // 2. Recovery -> Live Mode
-    const recoverRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => ({
+    // 1. Initial Success -> cached
+    const okRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => ({
       aqiResult: createMockAqiResult(28.6139, 77.2090, 185),
       weather: mockWeather,
       hourly: [],
       isFallback: false,
     }));
+    expect(okRes.state!.aqiResult.aqi).toBe(185);
+    expect(okRes.state!.error).toBeNull();
+
+    // 2. Subsequent Refresh Failure -> STALE cached reading (same AQI, explicitly marked STALE)
+    const staleRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => {
+      throw new Error('500 Internal Error');
+    });
+    expect(staleRes.state!.isDemonstrationData).toBe(false);
+    expect(staleRes.state!.aqiResult.aqi).toBe(185);
+    expect(staleRes.state!.aqiResult.freshnessStatus).toBe('STALE');
+    expect(staleRes.state!.aqiResult.isCached).toBe(true);
+    expect(staleRes.state!.error).toContain('last known reading');
+
+    // 3. Recovery -> Fresh data again
+    const recoverRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'New Delhi', async () => ({
+      aqiResult: createMockAqiResult(28.6139, 77.2090, 172),
+      weather: mockWeather,
+      hourly: [],
+      isFallback: false,
+    }));
     expect(recoverRes.isStale).toBe(false);
-    expect(recoverRes.state!.isDemonstrationData).toBe(false);
+    expect(recoverRes.state!.aqiResult.aqi).toBe(172);
+    expect(recoverRes.state!.aqiResult.isCached).toBeUndefined();
     expect(recoverRes.state!.error).toBeNull();
-    expect(recoverRes.state!.aqiResult.canonicalLocationId).toBe('28.6139,77.2090');
   });
 
   it('6. safely handles rapid Delhi-to-Mumbai location changes and cancels prior in-flight request', async () => {
@@ -303,7 +317,7 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
     const errRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi', async () => {
       throw new Error('HTTP 502 Bad Gateway');
     });
-    expect(errRes.state!.error).toContain('Live sensors temporarily unreachable');
+    expect(errRes.state!.error).toContain('Current reading unavailable');
 
     const okRes = await coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi', async () => ({
       aqiResult: createMockAqiResult(28.6139, 77.2090, 150),
@@ -426,7 +440,7 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
       expect(result.state).toBeNull(); // Crucial: must NOT be fallback state!
     });
 
-    it('15. verifies genuine network failure with real fetchLiveAirQuality still activates synthetic fallback', async () => {
+    it('15. verifies genuine network failure with real fetchLiveAirQuality returns UNAVAILABLE without fabricating AQI', async () => {
       const coordinator = new AirDataCoordinator();
       const mockFetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch (DNS / Network Unreachable)'));
       vi.stubGlobal('fetch', mockFetch);
@@ -435,20 +449,21 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
 
       expect(result.isStale).toBe(false);
       expect(result.state).not.toBeNull();
-      expect(result.state!.isDemonstrationData).toBe(true);
-      expect(result.state!.aqiResult.qualityStatus).toBe('SYNTHETIC_DEMO');
-      expect(result.state!.aqiResult.sourceType).toBe('DEMONSTRATION');
-      expect(result.state!.error).toContain('synthetic demonstration');
+      expect(result.state!.isDemonstrationData).toBe(false);
+      expect(result.state!.aqiResult.sourceType).toBe('UNAVAILABLE');
+      expect(result.state!.aqiResult.aqi).toBeNull();
+      expect(result.state!.error).toContain('Current reading unavailable');
     });
 
-    it('16. verifies subsequent successful request recovers from fallback to live data', async () => {
+    it('16. verifies subsequent successful request recovers from unavailable to modeled data', async () => {
       const coordinator = new AirDataCoordinator();
 
       // Step 1: Initial network failure
       const mockFailFetch = vi.fn().mockRejectedValue(new TypeError('Network Error'));
       vi.stubGlobal('fetch', mockFailFetch);
       const failResult = await coordinator.fetchForLocation(28.6139, 77.2090, 'Delhi');
-      expect(failResult.state!.isDemonstrationData).toBe(true);
+      expect(failResult.state!.aqiResult.sourceType).toBe('UNAVAILABLE');
+      expect(failResult.state!.aqiResult.aqi).toBeNull();
 
       // Step 2: Connectivity restores
       const mockSuccessFetch = vi.fn().mockImplementation((url: string) => {
@@ -462,6 +477,7 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
       expect(okResult.state!.isDemonstrationData).toBe(false);
       expect(okResult.state!.error).toBeNull();
       expect(okResult.state!.aqiResult.qualityStatus).toBe('ESTIMATED');
+      expect(okResult.state!.aqiResult.standardDisplayName).toContain('Estimated CPCB AQI');
       expect(okResult.state!.aqiResult.canonicalLocationId).toBe('28.6139,77.2090');
     });
 
@@ -613,6 +629,70 @@ describe('BreatheWise AI — AirDataProvider & Coordinator Real Request Lifecycl
         coordinator.abortCurrent();
         coordinator.abortCurrent();
       }).not.toThrow();
+    });
+  });
+
+  describe('Status Discrimination & CPCB Boundary / Rounding Rules', () => {
+    it('21. discriminates all 6 environmental reading states cleanly', () => {
+      expect(deriveReadingStatus(true, null, false)).toBe('loading');
+      expect(deriveReadingStatus(false, null, false)).toBe('unavailable');
+
+      const demo = createDemonstrationSample();
+      expect(deriveReadingStatus(false, demo.aqiResult, true)).toBe('demo');
+      expect(demo.aqiResult.sourceType).toBe('DEMONSTRATION');
+
+      const modeled = calculateCPCBAQI(samplePollutants, {
+        sourceType: 'ATMOSPHERIC_MODEL_GRID',
+        qualityStatus: 'ESTIMATED',
+        freshnessStatus: 'RECENT',
+      });
+      expect(deriveReadingStatus(false, modeled, false)).toBe('modeled');
+      expect(modeled.standardDisplayName).toContain('Estimated CPCB AQI');
+
+      const stale = { ...modeled, freshnessStatus: 'STALE' as const, isCached: true };
+      expect(deriveReadingStatus(false, stale, false)).toBe('stale');
+
+      const live = calculateCPCBAQI(samplePollutants, {
+        sourceType: 'OFFICIAL_CAAQMS_STATION',
+        qualityStatus: 'VERIFIED',
+        freshnessStatus: 'LIVE',
+      });
+      expect(deriveReadingStatus(false, live, false)).toBe('live');
+    });
+
+    it('22. enforces CPCB 2014 category boundaries, rounding, and missing/invalid pollutant rules', () => {
+      expect(getCategoryFromAQI(null)).toBe('Insufficient Data');
+      expect(getCategoryFromAQI(0)).toBe('Good');
+      expect(getCategoryFromAQI(50)).toBe('Good');
+      expect(getCategoryFromAQI(51)).toBe('Satisfactory');
+      expect(getCategoryFromAQI(100)).toBe('Satisfactory');
+      expect(getCategoryFromAQI(101)).toBe('Moderate');
+      expect(getCategoryFromAQI(200)).toBe('Moderate');
+      expect(getCategoryFromAQI(201)).toBe('Poor');
+      expect(getCategoryFromAQI(300)).toBe('Poor');
+      expect(getCategoryFromAQI(301)).toBe('Very Poor');
+      expect(getCategoryFromAQI(400)).toBe('Very Poor');
+      expect(getCategoryFromAQI(401)).toBe('Severe');
+      expect(getCategoryFromAQI(500)).toBe('Severe');
+
+      // Invalid / negative / NaN pollutant concentrations return null subIndex
+      expect(calculateSubIndex('pm2_5', -5)).toEqual({ subIndex: null, category: null });
+      expect(calculateSubIndex('pm2_5', Number.NaN)).toEqual({ subIndex: null, category: null });
+      expect(calculateSubIndex('pm2_5', null)).toEqual({ subIndex: null, category: null });
+
+      // Sub-index linear interpolation rounds to nearest integer
+      const midPm25 = calculateSubIndex('pm2_5', 45);
+      expect(midPm25.subIndex).toBe(75);
+      expect(midPm25.category).toBe('Satisfactory');
+
+      // Missing particulate matter or <3 pollutants yields null composite AQI
+      const noPm = calculateCPCBAQI({ no2: 40, o3: 50, so2: 20 });
+      expect(noPm.aqi).toBeNull();
+      expect(noPm.category).toBe('Insufficient Data');
+
+      const twoPollutants = calculateCPCBAQI({ pm2_5: 55, pm10: 90 });
+      expect(twoPollutants.aqi).toBeNull();
+      expect(twoPollutants.category).toBe('Insufficient Data');
     });
   });
 });

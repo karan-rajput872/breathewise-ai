@@ -120,10 +120,10 @@ describe('Atmospheric Moisture & Humidity Engine Tests', () => {
 
       try {
         const res = await fetchLiveAirQuality(28.61, 77.20);
-        expect(res.weather).toBeDefined();
-        expect(res.weather.dewPoint).toBe(15.4);
-        expect(res.weather.humidity).toBe(58);
-        expect(res.weather.humidityCategory).toBe('Moderate');
+        expect(res.weather).not.toBeNull();
+        expect(res.weather!.dewPoint).toBe(15.4);
+        expect(res.weather!.humidity).toBe(58);
+        expect(res.weather!.humidityCategory).toBe('Moderate');
         expect(res.hourly.length).toBeGreaterThanOrEqual(24);
 
         res.hourly.slice(0, 10).forEach((item) => {
@@ -138,16 +138,17 @@ describe('Atmospheric Moisture & Humidity Engine Tests', () => {
       }
     });
 
-    it('falls back safely to synthetic demonstration dataset if API fails', async () => {
+    it('returns truthful UNAVAILABLE state without fabricating weather or AQI if API fails', async () => {
       const originalFetch = global.fetch;
       global.fetch = vi.fn().mockRejectedValue(new Error('Network Offline'));
 
       try {
-        const fallbackRes = await fetchLiveAirQuality(28.61, 77.20);
-        expect(fallbackRes.isFallback).toBe(true);
-        expect(fallbackRes.weather.humidity).toBe(62);
-        expect(fallbackRes.weather.dewPoint).toBe(16.8);
-        expect(fallbackRes.hourly.length).toBeGreaterThanOrEqual(24);
+        const failedRes = await fetchLiveAirQuality(28.61, 77.20);
+        expect(failedRes.isFallback).toBe(false);
+        expect(failedRes.aqiResult.sourceType).toBe('UNAVAILABLE');
+        expect(failedRes.aqiResult.aqi).toBeNull();
+        expect(failedRes.weather).toBeNull();
+        expect(failedRes.hourly.length).toBe(0);
       } finally {
         global.fetch = originalFetch;
       }

@@ -31,6 +31,14 @@ export type DataFreshnessStatus =
   | 'STALE'
   | 'OFFLINE';
 
+export type EnvironmentalReadingStatus =
+  | 'loading'
+  | 'live'
+  | 'modeled'
+  | 'stale'
+  | 'demo'
+  | 'unavailable';
+
 export interface PollutantSubIndex {
   pollutant: string;
   name: string;
@@ -58,6 +66,8 @@ export interface AQICalculationResult {
   calculatedAt: string;
   observationTime?: string;
   retrievalTime?: string;
+  timezone?: string;
+  isCached?: boolean;
   canonicalLocationId?: string;
   healthStatement: string;
   cautionaryStatement: string;
