@@ -49,26 +49,33 @@ export default function AdvisorPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [isRestored, setIsRestored] = useState(false);
 
-  const buildWelcomeMessage = useCallback((): ChatMessage => ({
-    id: 'init_welcome',
-    sender: 'assistant',
-    timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    advisorData: {
-      directAnswer: `Welcome to BreatheWise AI Advisor. I am grounded in verified atmospheric telemetry for ${profile.location.city}. Current air quality is in the ${aqiResult?.category || 'monitored'} range (CPCB AQI ${aqiResult?.aqi || 'N/A'}, Dominant: ${aqiResult?.dominantPollutant || 'PM2.5'}). What guidance can I generate for your household today?`,
-      environmentalJustification: `Calculated from ${aqiResult?.standardDisplayName || 'Indian National CPCB 2014 Standard'}. Surface wind is ${weather?.windSpeed || '4.8'} km/h under ${weather?.isStagnantAir ? 'stagnant inversion' : 'dispersive flow'}.`,
-      actionableSteps: [
-        'Assess outdoor sports and school recess safety for children',
-        'Determine exact window opening hours based on diurnal solar mixing',
-        'Evaluate room air cleaner sizing and non-ozone sealing protocols',
-        'Calculate commute exposure defense for two-wheelers and transit'
-      ],
-      householdBeneficiary: 'All household members',
-      safetyOrMedicalDisclaimer: 'All recommendations are non-medical environmental exposure mitigation heuristics.',
-      confidenceLevel: 'High',
-      isFallback: true,
-      source: 'welcome_initialization'
-    }
-  }), [profile.location.city, aqiResult?.category, aqiResult?.aqi, aqiResult?.dominantPollutant, aqiResult?.standardDisplayName, weather?.windSpeed, weather?.isStagnantAir]);
+  const buildWelcomeMessage = useCallback((): ChatMessage => {
+    const aqiText = aqiResult?.aqi !== null && aqiResult?.aqi !== undefined ? String(aqiResult.aqi) : 'Unavailable';
+    const dominantText = aqiResult?.dominantPollutant || 'Unavailable';
+    const windText = weather?.windSpeed !== null && weather?.windSpeed !== undefined ? `${weather.windSpeed.toFixed(1)} km/h` : 'Unavailable';
+    const flowText = weather?.isStagnantAir === true ? 'light/stagnant wind' : weather?.isStagnantAir === false ? 'dispersive wind' : 'wind status unavailable';
+
+    return {
+      id: 'init_welcome',
+      sender: 'assistant',
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      advisorData: {
+        directAnswer: `Welcome to BreatheWise AI. I use your selected city's current data for ${profile.location.city}. Current status: ${aqiResult?.category || 'Checking'} (CPCB AQI ${aqiText}, Main pollutant: ${dominantText}). What would you like to ask for your household today?`,
+        environmentalJustification: `Calculated using ${aqiResult?.standardDisplayName || 'Indian CPCB 2014 Standard'}. Surface wind: ${windText} (${flowText}).`,
+        actionableSteps: [
+          'Check outdoor play and school commute timing for children',
+          'Find practical hours to open or close windows',
+          'Size an indoor HEPA air purifier and reduce indoor smoke',
+          'Compare lower-exposure commute options'
+        ],
+        householdBeneficiary: 'All household members',
+        safetyOrMedicalDisclaimer: 'All suggestions are non-medical household air-quality guidance.',
+        confidenceLevel: aqiResult?.aqi !== null && aqiResult?.aqi !== undefined ? 'High' : 'Low',
+        isFallback: true,
+        source: 'welcome_initialization'
+      }
+    };
+  }, [profile.location.city, aqiResult, weather]);
 
   // Restore chat messages from sessionStorage on initial load
   useEffect(() => {

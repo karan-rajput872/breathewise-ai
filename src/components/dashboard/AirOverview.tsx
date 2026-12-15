@@ -25,7 +25,7 @@ function getContrastTextColor(category?: string | null): string {
 }
 
 export function AirOverview() {
-  const { aqiResult, weather, isLoading, isDemonstrationData } = useAirData();
+  const { aqiResult, weather, isLoading, isDemonstrationData, readingStatus, lastSuccessfulRefreshAt } = useAirData();
   const { profile } = useProfile();
 
   const heroVM = useMemo(() => {
@@ -53,11 +53,22 @@ export function AirOverview() {
         <div className="lg:col-span-5 flex flex-col items-start space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-800 border border-teal-200">
-              {aqiResult.sourceType === 'OFFICIAL_CAAQMS_STATION' ? 'Measured Station' : 'Modeled Estimate'}
+              {aqiResult.sourceType === 'OFFICIAL_CAAQMS_STATION'
+                ? 'Measured Station'
+                : aqiResult.sourceType === 'DEMONSTRATION'
+                  ? 'Demo Reference'
+                  : aqiResult.sourceType === 'UNAVAILABLE'
+                    ? 'Reading Unavailable'
+                    : 'Modeled Estimate'}
             </span>
+            {readingStatus === 'stale' && (
+              <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-900 border border-amber-200">
+                Stale (Cached)
+              </span>
+            )}
             {isDemonstrationData && (
               <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-                Sample Reference Data
+                Illustrative Sample (Not Live)
               </span>
             )}
           </div>
@@ -68,7 +79,11 @@ export function AirOverview() {
             </h3>
             <p className="text-xs text-slate-500 mt-1 flex flex-wrap items-center gap-1.5">
               <Clock className="w-3.5 h-3.5 text-slate-400" />
-              <span>Updated {formatTime(aqiResult.calculatedAt)}</span>
+              <span>
+                {aqiResult.observationTime
+                  ? `Observed ${formatTime(aqiResult.observationTime)}`
+                  : `Updated ${formatTime(lastSuccessfulRefreshAt || aqiResult.calculatedAt)}`}
+              </span>
               <span>·</span>
               <span className="text-teal-700 font-medium">{aqiResult.standardDisplayName}</span>
             </p>

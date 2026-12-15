@@ -425,7 +425,10 @@ export default function InteractiveEarth({
     // 4. Load Planetary Textures with proper ColorSpace & Anisotropy
     const textureLoader = new THREE.TextureLoader();
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const dayMap = textureLoader.load('/textures/planets/earth_atmos_2048.jpg');
+    const onTextureError = () => {
+      setContextLost(true);
+    };
+    const dayMap = textureLoader.load('/textures/planets/earth_atmos_2048.jpg', undefined, undefined, onTextureError);
     const nightMap = textureLoader.load('/textures/planets/earth_lights_2048.png');
     const specularMap = textureLoader.load('/textures/planets/earth_specular_2048.jpg');
     const normalMap = textureLoader.load('/textures/planets/earth_normal_2048.jpg');
@@ -1120,6 +1123,9 @@ export default function InteractiveEarth({
                       AQI {badgeVM.displayAqiText}
                     </span>
                     <span className="text-[10px] text-slate-300">{badgeVM.category}</span>
+                  </div>
+                  <div className="text-[9px] text-slate-400 mt-1">
+                    Preset reference (non-live)
                   </div>
                 </div>
               )}

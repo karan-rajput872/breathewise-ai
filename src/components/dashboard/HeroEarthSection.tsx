@@ -304,6 +304,9 @@ export function HeroEarthSection() {
 
   return (
     <section aria-label="Current local air quality summary" className="space-y-8">
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
+        {`Selected location: ${profile.location.displayName}. Status: ${statusMeta.badge}. ${aqi !== null ? `CPCB AQI ${aqi}, ${category}.` : 'Current reading unavailable.'}`}
+      </div>
       {/* Editorial Intro & Location Header */}
       <div className="space-y-3 max-w-3xl">
         <p className="text-sm font-semibold text-teal-800">
