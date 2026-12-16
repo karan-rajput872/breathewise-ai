@@ -22,9 +22,6 @@ import {
   ZoomIn,
   ZoomOut,
   AlertCircle,
-  Wind,
-  Droplets,
-  Thermometer,
   Globe2,
   Map as MapIcon,
 } from 'lucide-react';
@@ -238,7 +235,7 @@ export default function InteractiveEarth({
   forecastItem = null,
 }: InteractiveEarthProps = {}) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { aqiResult, weather, selectLocation, isDemonstrationData, readingStatus } = useAirData();
+  const { aqiResult, selectLocation, isDemonstrationData, readingStatus } = useAirData();
   const { profile } = useProfile();
 
   const layerReading = useMemo(
@@ -976,7 +973,6 @@ export default function InteractiveEarth({
 
           const { bg, border, text } = getAqiColor(badgeVM.aqi, badgeVM.colorCode);
           const isHovered = hoveredCityId === city.id;
-          const showPopup = badgeVM.isSelected || isHovered;
 
           return (
             <div
@@ -1048,87 +1044,45 @@ export default function InteractiveEarth({
                   : badgeVM.displayAqiText}
               </div>
 
-              {/* Reference-Inspired City Info Card on Selected or Hover */}
-              {badgeVM.isSelected ? (
-                <div
-                  className={`hidden sm:block absolute left-1/2 -translate-x-1/2 bottom-full mb-2.5 w-60 rounded-xl bg-[#0b132b]/95 border border-white/15 shadow-2xl backdrop-blur-xl pointer-events-none transition-all duration-300 overflow-hidden ${showPopup ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
-                    }`}
-                >
-                  <div className="px-3 py-1.5 bg-white/[0.04] border-b border-white/10 flex items-center justify-between text-[10px]">
-                    <span className="font-semibold text-white truncate max-w-[140px]">
-                      {city.name}, {city.countryCode || city.country}
-                    </span>
-                    <span className="text-sky-300 font-mono uppercase">
-                      {forecastItem
-                        ? 'FORECAST'
-                        : readingStatus === 'demo'
-                          ? 'DEMO'
-                          : readingStatus === 'stale'
-                            ? 'STALE'
-                            : readingStatus === 'modeled'
-                              ? 'MODELED'
-                              : readingStatus === 'unavailable'
-                                ? 'UNAVAILABLE'
-                                : 'LIVE'}
-                    </span>
-                  </div>
-                  <div className="p-2.5 flex items-center gap-2.5">
-                    <div
-                      style={{ backgroundColor: bg, color: text }}
-                      className="px-2 py-1 rounded-lg text-center shrink-0 min-w-[48px]"
-                    >
-                      <div className="text-sm font-black leading-none">
-                        {activeLayer !== 'aqi' || forecastItem
-                          ? layerReading.valueText
-                          : badgeVM.displayAqiText}
-                      </div>
-                      <div className="text-[8px] font-bold uppercase mt-0.5 opacity-80">
-                        {activeLayer === 'aqi' ? 'AQI' : layerReading.unitText}
-                      </div>
-                    </div>
-                    <div className="text-[11px] font-semibold text-slate-100 leading-tight">
-                      {activeLayer !== 'aqi' || forecastItem
-                        ? layerReading.categoryOrSubIndex
-                        : badgeVM.category}
-                    </div>
-                  </div>
-                  <div className="px-2.5 py-1.5 bg-white/[0.03] border-t border-white/10 flex items-center justify-between text-[10px] text-slate-300 font-mono">
-                    <span className="flex items-center gap-1">
-                      <Thermometer className="w-3 h-3 text-rose-400" />
-                      {weather?.temperature !== null && weather?.temperature !== undefined ? `${weather.temperature}°` : '--'}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Droplets className="w-3 h-3 text-sky-400" />
-                      {weather?.humidity !== null && weather?.humidity !== undefined ? `${weather.humidity}%` : '--'}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <Wind className="w-3 h-3 text-teal-400" />
-                      {weather?.windSpeed !== null && weather?.windSpeed !== undefined ? `${weather.windSpeed.toFixed(1)} km/h` : '--'}
-                    </span>
-                  </div>
+              {/* Compact Hover-Only Tooltip (Never Permanently Blocks Globe) */}
+              <div
+                className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-3 py-2 rounded-xl bg-[#0b132b]/95 text-[11px] text-white whitespace-nowrap border border-white/15 shadow-xl backdrop-blur-xl pointer-events-none transition-all duration-200 ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
+                  }`}
+              >
+                <div className="font-semibold text-white">
+                  {city.name} {city.countryCode ? `(${city.countryCode})` : ''}
                 </div>
-              ) : (
-                <div
-                  className={`absolute left-1/2 -translate-x-1/2 bottom-full mb-2 px-3 py-2 rounded-xl bg-[#0b132b]/95 text-[11px] text-white whitespace-nowrap border border-white/15 shadow-xl backdrop-blur-xl pointer-events-none transition-all duration-300 ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-1'
-                    }`}
-                >
-                  <div className="font-semibold text-white">
-                    {city.name} {city.countryCode ? `(${city.countryCode})` : ''}
-                  </div>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span
-                      style={{ backgroundColor: bg, color: text }}
-                      className="px-1.5 py-0.5 rounded text-[10px] font-bold leading-none"
-                    >
-                      AQI {badgeVM.displayAqiText}
-                    </span>
-                    <span className="text-[10px] text-slate-300">{badgeVM.category}</span>
-                  </div>
-                  <div className="text-[9px] text-slate-400 mt-1">
-                    Preset reference (non-live)
-                  </div>
+                <div className="flex items-center gap-2 mt-1">
+                  <span
+                    style={{ backgroundColor: bg, color: text }}
+                    className="px-1.5 py-0.5 rounded text-[10px] font-bold leading-none"
+                  >
+                    {badgeVM.isSelected && (activeLayer !== 'aqi' || forecastItem)
+                      ? `${layerReading.valueText} ${layerReading.unitText}`
+                      : `AQI ${badgeVM.displayAqiText}`}
+                  </span>
+                  <span className="text-[10px] text-slate-300">
+                    {badgeVM.isSelected && (activeLayer !== 'aqi' || forecastItem)
+                      ? layerReading.categoryOrSubIndex
+                      : badgeVM.category}
+                  </span>
                 </div>
-              )}
+                <div className="text-[9px] text-slate-400 mt-1">
+                  {badgeVM.isSelected
+                    ? (forecastItem
+                      ? 'Forecast (modeled)'
+                      : readingStatus === 'demo'
+                        ? 'Sample demo'
+                        : readingStatus === 'stale'
+                          ? 'Stale (cached)'
+                          : readingStatus === 'modeled'
+                            ? 'Modeled estimate'
+                            : readingStatus === 'unavailable'
+                              ? 'Unavailable'
+                              : 'Station reading')
+                    : 'Preset reference (non-live)'}
+                </div>
+              </div>
             </div>
           );
         })}
