@@ -32,6 +32,8 @@ import {
   Home,
   Calendar,
   RefreshCw,
+  ChevronDown,
+  Layers,
 } from 'lucide-react';
 
 const InteractiveEarth = dynamic(() => import('../earth/InteractiveEarth'), {
@@ -151,6 +153,7 @@ export function HeroEarthSection() {
 
   const [activeLayer, setActiveLayer] = useState<GlobeLayerKey>('aqi');
   const [forecastOffsetHours, setForecastOffsetHours] = useState<number>(0);
+  const [showSecondaryControls, setShowSecondaryControls] = useState<boolean>(false);
 
   const selectedForecastItem = useMemo(() => {
     if (forecastOffsetHours <= 0 || !hourly || hourly.length === 0) return null;
@@ -303,9 +306,9 @@ export function HeroEarthSection() {
   }, [aqiResult?.observationTime, lastSuccessfulRefreshAt, cityTimezone]);
 
   return (
-    <section aria-label="Current local air quality summary" className="space-y-8">
+    <section aria-label="Current local air quality summary" className="space-y-6">
       <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {`Selected location: ${profile.location.displayName}. Status: ${statusMeta.badge}. ${aqi !== null ? `CPCB AQI ${aqi}, ${category}.` : 'Current reading unavailable.'}`}
+        {`Selected location: ${profile.location.displayName}. Status: ${statusMeta.badge}. Active layer: ${activeLayerReading.label} ${activeLayerReading.valueText} ${activeLayerReading.unitText}. ${aqi !== null ? `CPCB AQI ${aqi}, ${category}.` : 'Current reading unavailable.'}`}
       </div>
       {/* Editorial Intro & Location Header */}
       <div className="space-y-3 max-w-3xl">
@@ -346,10 +349,10 @@ export function HeroEarthSection() {
         </div>
       </div>
 
-      {/* Balanced Two-Column Core: Left = Clear Summary & Guidance, Right = Supporting Globe */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      {/* Balanced Workspace: Left = Selected City Summary & Guidance, Right = Layer Rail + 3D Globe */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Current Reading + Family Summary */}
-        <div className="lg:col-span-5 space-y-5">
+        <div className="lg:col-span-4 space-y-4">
           {/* Primary AQI Summary Card */}
           <div className={`bw-card rounded-2xl p-6 space-y-5 border ${presentation.accentBorder}`}>
             <div className="flex items-center justify-between gap-2">
@@ -513,144 +516,204 @@ export function HeroEarthSection() {
           </div>
         </div>
 
-        {/* Right Column: Supporting Interactive 3D Globe & Exploration Controls */}
-        <div className="lg:col-span-7 space-y-4">
-          <div className="rounded-2xl overflow-hidden bg-[#0b132b] border border-slate-200 shadow-md">
-            <InteractiveEarth activeLayer={activeLayer} forecastItem={selectedForecastItem} />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
-            <span>
-              Drag to rotate the globe, or click any city marker to inspect its reading.
-            </span>
-            <Link
-              href="/explorer"
-              className="text-teal-700 hover:text-teal-800 font-semibold inline-flex items-center gap-1"
+        {/* Right Column: Integrated Globe Workspace (Left Pollutant Rail on Desktop + 3D Earth + Compact Expandable Details) */}
+        <div className="lg:col-span-8 space-y-3">
+          <div className="flex flex-col xl:flex-row gap-3 items-stretch">
+            {/* Pollutant Layer Rail (Left of Globe on xl desktop, Wrap-Friendly Row on tablet/mobile) */}
+            <aside
+              aria-label="Pollutant layer controls"
+              className="xl:w-48 shrink-0 bw-card rounded-2xl p-3.5 flex flex-col justify-between gap-3"
             >
-              <span>Open detailed map view</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </Link>
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-teal-700" />
+                    <span>Pollutant layer</span>
+                  </span>
+                </div>
+
+                <div
+                  className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-1 gap-1.5"
+                  role="group"
+                  aria-label="Select pollutant layer"
+                >
+                  {GLOBE_LAYERS.map((layer) => {
+                    const isActive = activeLayer === layer.key;
+                    const reading = resolveLayerReading(aqiResult, layer.key, selectedForecastItem);
+                    return (
+                      <button
+                        key={layer.key}
+                        type="button"
+                        aria-pressed={isActive}
+                        onClick={() => setActiveLayer(layer.key)}
+                        className={`px-2.5 py-2 rounded-xl text-left transition-all duration-150 border flex items-center justify-between gap-1.5 outline-none focus-visible:ring-2 focus-visible:ring-teal-600 ${isActive
+                          ? 'bg-teal-700 text-white border-teal-700 shadow-sm'
+                          : 'bg-[#faf9f6] text-slate-700 border-slate-200 hover:bg-slate-100'
+                          }`}
+                      >
+                        <div className="min-w-0">
+                          <span className="text-xs font-semibold block leading-tight">{layer.label}</span>
+                          <span className={`text-[10px] block truncate ${isActive ? 'text-teal-100' : 'text-slate-500'}`}>
+                            {layer.isAqi ? 'Index' : layer.unit}
+                          </span>
+                        </div>
+                        <span className={`text-xs font-bold shrink-0 ${isActive ? 'text-white' : reading.isAvailable ? 'text-slate-900' : 'text-slate-400'}`}>
+                          {reading.valueText}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-2.5 border-t border-slate-100 text-[11px] text-slate-600">
+                <span className="font-semibold text-slate-900 block truncate">{activeLayerReading.label}</span>
+                <span>
+                  {activeLayerReading.valueText} {activeLayerReading.unitText}
+                </span>
+              </div>
+            </aside>
+
+            {/* 3D Globe Canvas */}
+            <div className="flex-1 min-w-0 space-y-2">
+              <div className="rounded-2xl overflow-hidden bg-[#0b132b] border border-slate-200 shadow-md">
+                <InteractiveEarth activeLayer={activeLayer} forecastItem={selectedForecastItem} />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 px-1">
+                <span>
+                  Drag to rotate, or click any city marker to inspect its reading.
+                </span>
+                <Link
+                  href="/explorer"
+                  className="text-teal-700 hover:text-teal-800 font-semibold inline-flex items-center gap-1"
+                >
+                  <span>Open detailed map view</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            </div>
           </div>
 
-          {/* Layer, Time & Legend Exploration Bar */}
-          <div className="bw-card rounded-2xl p-4 sm:p-5 space-y-4 text-xs">
-            {/* Pollutant Layer Selector */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-slate-900">Pollutant Layer</span>
-                <span className="text-slate-600">
-                  {activeLayerReading.label}:{' '}
-                  <strong className="text-slate-900">{activeLayerReading.valueText}</strong>{' '}
-                  <span className="text-slate-500">{activeLayerReading.unitText}</span>
-                  {' · '}
-                  <span className="text-teal-800 font-medium">{activeLayerReading.categoryOrSubIndex}</span>
+          {/* Tidy Expandable Secondary Controls: Time Horizon, CPCB Legend & City Comparison */}
+          <div className="bw-card rounded-2xl overflow-hidden text-xs">
+            <button
+              type="button"
+              aria-expanded={showSecondaryControls}
+              aria-controls="globe-secondary-controls"
+              onClick={() => setShowSecondaryControls((prev) => !prev)}
+              className="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-left hover:bg-slate-50/70 transition-colors outline-none focus-visible:ring-2 focus-visible:ring-teal-600"
+            >
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-semibold text-slate-900">
+                  Forecast, AQI scale &amp; comparison
                 </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select pollutant layer">
-                {GLOBE_LAYERS.map((layer) => {
-                  const isActive = activeLayer === layer.key;
-                  return (
-                    <button
-                      key={layer.key}
-                      type="button"
-                      aria-pressed={isActive}
-                      onClick={() => setActiveLayer(layer.key)}
-                      className={`px-2.5 py-1 rounded-lg font-medium transition-colors border ${isActive
-                        ? 'bg-teal-700 text-white border-teal-700'
-                        : 'bg-[#f3f2ee] text-slate-700 border-slate-200 hover:bg-slate-200/70'
-                        }`}
-                    >
-                      {layer.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Forecast Time Controls */}
-            <div className="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <span className="font-semibold text-slate-900 block">Time Horizon</span>
-                <span className="text-[11px] text-slate-500">
-                  {hourly.length === 0
-                    ? 'Hourly forecast unavailable for this location.'
-                    : selectedForecastItem
-                      ? `Forecast (Modeled) · ${new Date(selectedForecastItem.time).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
-                      : 'Current observation / modeled snapshot'}
+                <span className="px-2 py-0.5 rounded-full bg-[#f3f2ee] border border-slate-200 text-[11px] text-slate-700">
+                  {forecastOffsetHours === 0 ? 'Current' : `Forecast +${forecastOffsetHours}h`}
                 </span>
-              </div>
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select time horizon">
-                {[0, 3, 6, 12, 24].map((offset) => {
-                  const disabled = offset > 0 && hourly.length <= offset;
-                  const active = forecastOffsetHours === offset;
-                  return (
-                    <button
-                      key={offset}
-                      type="button"
-                      disabled={disabled}
-                      aria-pressed={active}
-                      onClick={() => setForecastOffsetHours(offset)}
-                      className={`px-2.5 py-1 rounded-lg font-medium transition-colors border ${active
-                        ? 'bg-slate-900 text-white border-slate-900'
-                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed'
-                        }`}
-                    >
-                      {offset === 0 ? 'Current' : `+${offset}h`}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Compact CPCB AQI Legend */}
-            <div className="pt-3 border-t border-slate-100 space-y-1.5">
-              <span className="font-semibold text-slate-900 block">CPCB AQI Scale</span>
-              <div className="flex flex-wrap gap-2">
-                {CPCB_LEGEND_BANDS.map((band) => (
-                  <span
-                    key={band.category}
-                    className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#faf9f6] border border-slate-200 text-[11px] text-slate-700"
-                  >
+                <div className="hidden sm:flex items-center gap-1" aria-hidden="true">
+                  {CPCB_LEGEND_BANDS.map((band) => (
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      key={band.category}
+                      className="w-2.5 h-2.5 rounded-full"
                       style={{ backgroundColor: band.color }}
-                      aria-hidden="true"
                     />
-                    <span className="font-medium">{band.category}</span>
-                    <span className="text-slate-500">{band.range}</span>
-                  </span>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+              <span className="inline-flex items-center gap-1 text-teal-700 font-semibold">
+                <span>{showSecondaryControls ? 'Hide details' : 'Show details'}</span>
+                <ChevronDown className={`w-4 h-4 transition-transform duration-150 ${showSecondaryControls ? 'rotate-180' : ''}`} />
+              </span>
+            </button>
 
-            {/* City Comparison Strip (Explicit Standards & Non-Live Preset Attribution) */}
-            <div className="pt-3 border-t border-slate-100 space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-1">
-                <span className="font-semibold text-slate-900">City Comparison</span>
-                <span className="text-[11px] text-slate-500">
-                  Only compare values sharing the same AQI standard &amp; data type.
-                </span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                {comparisonItems.map((item) => (
-                  <div
-                    key={item.id}
-                    className="p-2.5 rounded-xl bg-[#faf9f6] border border-slate-200 flex items-center justify-between gap-2"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">{item.name}</div>
-                      <div className="text-[10px] text-slate-500 truncate">
-                        {item.dataTypeLabel} · {item.standard}
-                      </div>
-                      {!item.isDirectlyComparable && (
-                        <div className="text-[10px] text-amber-800">Different standard</div>
-                      )}
-                    </div>
-                    <div className="text-base font-bold text-slate-900 shrink-0">{item.aqiText}</div>
+            {showSecondaryControls && (
+              <div id="globe-secondary-controls" className="px-4 pb-4 pt-3 border-t border-slate-100 space-y-4">
+                {/* Forecast Time Controls */}
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <span className="font-semibold text-slate-900 block">Time Horizon</span>
+                    <span className="text-[11px] text-slate-500">
+                      {hourly.length === 0
+                        ? 'Hourly forecast unavailable for this location.'
+                        : selectedForecastItem
+                          ? `Forecast (Modeled) · ${new Date(selectedForecastItem.time).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`
+                          : 'Current observation / modeled snapshot'}
+                    </span>
                   </div>
-                ))}
+                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Select time horizon">
+                    {[0, 3, 6, 12, 24].map((offset) => {
+                      const disabled = offset > 0 && hourly.length <= offset;
+                      const active = forecastOffsetHours === offset;
+                      return (
+                        <button
+                          key={offset}
+                          type="button"
+                          disabled={disabled}
+                          aria-pressed={active}
+                          onClick={() => setForecastOffsetHours(offset)}
+                          className={`px-2.5 py-1 rounded-lg font-medium transition-colors border ${active
+                            ? 'bg-slate-900 text-white border-slate-900'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed'
+                            }`}
+                        >
+                          {offset === 0 ? 'Current' : `+${offset}h`}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Compact CPCB AQI Legend */}
+                <div className="pt-3 border-t border-slate-100 space-y-1.5">
+                  <span className="font-semibold text-slate-900 block">CPCB AQI Scale</span>
+                  <div className="flex flex-wrap gap-2">
+                    {CPCB_LEGEND_BANDS.map((band) => (
+                      <span
+                        key={band.category}
+                        className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-[#faf9f6] border border-slate-200 text-[11px] text-slate-700"
+                      >
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: band.color }}
+                          aria-hidden="true"
+                        />
+                        <span className="font-medium">{band.category}</span>
+                        <span className="text-slate-500">{band.range}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* City Comparison Strip */}
+                <div className="pt-3 border-t border-slate-100 space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-1">
+                    <span className="font-semibold text-slate-900">City Comparison</span>
+                    <span className="text-[11px] text-slate-500">
+                      Only compare values sharing the same AQI standard &amp; data type.
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    {comparisonItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="p-2.5 rounded-xl bg-[#faf9f6] border border-slate-200 flex items-center justify-between gap-2"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-semibold text-slate-900 truncate">{item.name}</div>
+                          <div className="text-[10px] text-slate-500 truncate">
+                            {item.dataTypeLabel} · {item.standard}
+                          </div>
+                          {!item.isDirectlyComparable && (
+                            <div className="text-[10px] text-amber-800">Different standard</div>
+                          )}
+                        </div>
+                        <div className="text-base font-bold text-slate-900 shrink-0">{item.aqiText}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </div>

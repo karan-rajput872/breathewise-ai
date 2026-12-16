@@ -926,7 +926,7 @@ export default function InteractiveEarth({
 
   if (!webglSupported || contextLost) {
     return (
-      <div className="relative w-full h-[440px] sm:h-[520px] lg:h-[600px] rounded-[32px] overflow-hidden bg-[#040816] flex flex-col items-center justify-center p-8 text-center border border-slate-800/80 space-y-4">
+      <div className="relative w-full h-[360px] sm:h-[460px] xl:h-[520px] rounded-[32px] overflow-hidden bg-[#040816] flex flex-col items-center justify-center p-8 text-center border border-slate-800/80 space-y-4">
         <AlertCircle className="w-10 h-10 text-teal-400" />
         <div className="space-y-1.5 max-w-md">
           <h3 className="text-lg font-bold text-white">3D Globe Unavailable in This Browser</h3>
@@ -953,7 +953,7 @@ export default function InteractiveEarth({
       role="region"
       aria-label="Interactive 3D Earth planetary environmental observation globe"
       onKeyDown={handleKeyDown}
-      className="relative w-full h-[440px] sm:h-[520px] lg:h-[600px] rounded-[28px] overflow-hidden bg-transparent select-none touch-pan-y focus:outline-none focus:ring-1 focus:ring-cyan-500/40"
+      className="relative w-full h-[360px] sm:h-[460px] xl:h-[520px] rounded-[28px] overflow-hidden bg-transparent select-none touch-pan-y focus:outline-none focus:ring-1 focus:ring-cyan-500/40"
     >
       {/* ─── SUBTLE CINEMATIC SUN GLINT (TOP-LEFT) ─── */}
       <div className="absolute -top-20 -left-16 w-72 h-72 pointer-events-none z-10 opacity-75">
