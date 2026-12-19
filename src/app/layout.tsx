@@ -3,10 +3,13 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { ProfileProvider } from "../lib/context/ProfileContext";
 import { AirDataProvider } from "../lib/context/AirDataContext";
+import { ThemeProvider } from "../lib/context/ThemeContext";
 import { Navbar } from "../components/common/Navbar";
 import { Footer } from "../components/common/Footer";
 
 const inter = Inter({ subsets: ["latin"] });
+
+const THEME_INIT_SCRIPT = `(function(){try{var k='breathewise_theme_v1';var p=localStorage.getItem(k)||'system';var d=p==='dark'||(p==='system'&&window.matchMedia('(prefers-color-scheme: dark)').matches);var r=document.documentElement;if(d){r.classList.add('dark');r.style.colorScheme='dark';}else{r.classList.remove('dark');r.style.colorScheme='light';}}catch(e){}})();`;
 
 export const metadata: Metadata = {
   title: "BreatheWise AI — Your Family’s Intelligent Air-Quality Companion",
@@ -20,12 +23,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body
-        className={`${inter.className} bg-[#faf9f6] text-slate-900 min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900 overflow-x-hidden`}
+        className={`${inter.className} bg-[var(--background)] text-[var(--foreground)] min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900 dark:selection:bg-sky-900/60 dark:selection:text-sky-100 overflow-x-hidden transition-colors duration-200`}
       >
-        <ProfileProvider>
-          <AirDataProvider>
+        <ThemeProvider>
+          <ProfileProvider>
+            <AirDataProvider>
             <div className="flex flex-col min-h-screen">
               <a
                 href="#main-content"
@@ -43,8 +50,9 @@ export default function RootLayout({
               </main>
               <Footer />
             </div>
-          </AirDataProvider>
-        </ProfileProvider>
+            </AirDataProvider>
+          </ProfileProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

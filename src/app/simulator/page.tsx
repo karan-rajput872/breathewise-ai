@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { calculateEmissionsSavings, EMISSION_FACTORS_G_CO2E_PER_KM } from '../../lib/calculators/emissions';
+import { useTheme } from '../../lib/context/ThemeContext';
 import {
   Leaf,
   TrendingDown,
@@ -21,6 +22,8 @@ import {
 } from 'recharts';
 
 export default function SimulatorPage() {
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   const [distanceKm, setDistanceKm] = useState<number>(14);
   const [daysPerMonth, setDaysPerMonth] = useState<number>(22);
   const [baselineMode, setBaselineMode] = useState<keyof typeof EMISSION_FACTORS_G_CO2E_PER_KM>('petrol_car_solo');
@@ -243,10 +246,16 @@ export default function SimulatorPage() {
             <div className="h-44 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={comparisonChartData} layout="vertical" margin={{ top: 10, right: 30, left: 40, bottom: 0 }}>
-                  <XAxis type="number" stroke="#64748B" fontSize={11} />
-                  <YAxis type="category" dataKey="name" stroke="#475569" fontSize={11} tickLine={false} />
+                  <XAxis type="number" stroke={isDark ? '#8493A8' : '#64748B'} fontSize={11} />
+                  <YAxis type="category" dataKey="name" stroke={isDark ? '#A7B4C7' : '#475569'} fontSize={11} tickLine={false} />
                   <Tooltip
-                    contentStyle={{ backgroundColor: '#ffffff', borderColor: '#e2e8f0', borderRadius: '10px', fontSize: '12px', color: '#0f172a' }}
+                    contentStyle={{
+                      backgroundColor: isDark ? '#111E32' : '#ffffff',
+                      borderColor: isDark ? '#26364C' : '#e2e8f0',
+                      borderRadius: '10px',
+                      fontSize: '12px',
+                      color: isDark ? '#F1F5F9' : '#0f172a',
+                    }}
                     formatter={(val: unknown) => [`${val} kg CO2e / day`, 'Tailpipe footprint']}
                   />
                   <Bar dataKey="co2" radius={[0, 6, 6, 0]}>

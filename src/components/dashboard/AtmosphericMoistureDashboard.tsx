@@ -20,10 +20,13 @@ import {
 } from 'recharts';
 import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
+import { useTheme } from '../../lib/context/ThemeContext';
 
 export function AtmosphericMoistureDashboard() {
   const { weather, hourly, isLoading, aqiResult, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
+  const { resolvedTheme } = useTheme();
+  const isDark = resolvedTheme === 'dark';
   const [forecastHorizon, setForecastHorizon] = useState<'24h' | '48h'>('24h');
 
   const [roomAreaM2, setRoomAreaM2] = useState<number>(25);
@@ -301,14 +304,14 @@ export function AtmosphericMoistureDashboard() {
                 </linearGradient>
               </defs>
 
-              <XAxis dataKey="time" stroke="#64748b" fontSize={10} tickLine={false} interval={forecastHorizon === '24h' ? 3 : 7} />
-              <YAxis stroke="#64748b" fontSize={10} tickLine={false} domain={[0, 100]} />
+              <XAxis dataKey="time" stroke={isDark ? '#8493a8' : '#64748b'} fontSize={10} tickLine={false} interval={forecastHorizon === '24h' ? 3 : 7} />
+              <YAxis stroke={isDark ? '#8493a8' : '#64748b'} fontSize={10} tickLine={false} domain={[0, 100]} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#ffffff',
-                  borderColor: '#e2e8f0',
+                  backgroundColor: isDark ? '#111E32' : '#ffffff',
+                  borderColor: isDark ? '#26364C' : '#e2e8f0',
                   borderRadius: '12px',
-                  color: '#0f172a',
+                  color: isDark ? '#F1F5F9' : '#0f172a',
                   fontSize: '12px',
                 }}
               />

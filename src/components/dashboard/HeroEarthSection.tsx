@@ -660,7 +660,7 @@ export function HeroEarthSection() {
                           aria-pressed={active}
                           onClick={() => setForecastOffsetHours(offset)}
                           className={`px-2.5 py-1 rounded-lg font-medium transition-colors border ${active
-                            ? 'bg-slate-900 text-white border-slate-900'
+                            ? 'bg-slate-900 dark:bg-sky-500 text-white dark:text-slate-950 border-slate-900 dark:border-sky-400'
                             : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed'
                             }`}
                         >

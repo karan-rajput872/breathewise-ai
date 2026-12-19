@@ -1,18 +1,39 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --background: #faf9f6;
+  --background-secondary: #ffffff;
   --foreground: #0f172a;
+  --foreground-secondary: #475569;
+  --foreground-muted: #64748b;
   --surface: #ffffff;
+  --surface-elevated: #f8fafc;
   --surface-muted: #f3f2ee;
   --border-subtle: #e2e8f0;
   --accent-teal: #0f766e;
+  --accent-primary: #0f766e;
 
   /* ─── BREATHEWISE MOTION TOKENS ─── */
   --motion-micro: 180ms cubic-bezier(0.22, 1, 0.36, 1);
   --motion-card: 240ms cubic-bezier(0.22, 1, 0.36, 1);
   --motion-page: 320ms cubic-bezier(0.22, 1, 0.36, 1);
   --motion-cinematic: 600ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark {
+  --background: #080f1d;
+  --background-secondary: #0d1728;
+  --foreground: #f1f5f9;
+  --foreground-secondary: #a7b4c7;
+  --foreground-muted: #8493a8;
+  --surface: #111e32;
+  --surface-elevated: #17243a;
+  --surface-muted: #0d1728;
+  --border-subtle: #26364c;
+  --accent-teal: #38bdf8;
+  --accent-primary: #38bdf8;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -32,6 +53,7 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   overflow-x: hidden;
+  transition: background-color 200ms ease, color 200ms ease;
 }
 
 /* ─── RESTRAINED EDITORIAL MOTION ─── */
@@ -105,27 +127,197 @@ body {
 
 /* ─── CLEAN EDITORIAL SURFACE UTILITIES ─── */
 .bw-card {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -14px rgba(15, 23, 42, 0.08);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .bw-card-subtle {
-  background-color: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background-color: var(--surface-elevated);
+  border: 1px solid var(--border-subtle);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
-/* Legacy class aliases mapped cleanly to light editorial surfaces so no route breaks */
+/* Legacy class aliases mapped cleanly to theme-aware surfaces so no route breaks */
 .mission-panel {
-  background-color: #ffffff;
-  border: 1px solid #e2e8f0;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 6px 20px -12px rgba(15, 23, 42, 0.07);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
 }
 
 .mission-panel-glow {
-  background-color: #ffffff;
-  border: 1px solid #cbd5e1;
+  background-color: var(--surface);
+  border: 1px solid var(--border-subtle);
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 12px 30px -14px rgba(15, 23, 42, 0.09);
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease;
+}
+
+html.dark .bw-card,
+html.dark .mission-panel,
+html.dark .mission-panel-glow {
+  box-shadow: 0 2px 8px rgba(2, 6, 23, 0.35), 0 12px 28px -14px rgba(2, 6, 23, 0.55);
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #0d1728;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #26364c;
+  border: 2px solid #0d1728;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #3b5272;
+}
+
+/* ─── GLOBAL DARK MODE SURFACE & TYPOGRAPHY ALIGNMENT ─── */
+html.dark .bg-white {
+  background-color: var(--surface);
+}
+
+html.dark .bg-\[\#faf9f6\],
+html.dark .bg-\[\#faf9f6\]\/95 {
+  background-color: var(--background);
+}
+
+html.dark .bg-\[\#f3f2ee\],
+html.dark .bg-\[\#f3f2ee\]\/70,
+html.dark .bg-\[\#f3f2ee\]\/60 {
+  background-color: var(--surface-muted);
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70 {
+  background-color: var(--surface-elevated);
+}
+
+html.dark .bg-slate-100 {
+  background-color: #17243a;
+}
+
+html.dark .bg-slate-200 {
+  background-color: #26364c;
+}
+
+html.dark .text-slate-900,
+html.dark .text-\[\#0f172a\] {
+  color: var(--foreground);
+}
+
+html.dark .text-slate-800,
+html.dark .text-slate-700 {
+  color: #cbd5e1;
+}
+
+html.dark .text-slate-600,
+html.dark .text-\[\#475569\] {
+  color: var(--foreground-secondary);
+}
+
+html.dark .text-slate-500,
+html.dark .text-slate-400 {
+  color: var(--foreground-muted);
+}
+
+html.dark .border-slate-200,
+html.dark .border-\[\#e2e8f0\],
+html.dark .border-slate-300 {
+  border-color: var(--border-subtle);
+}
+
+html.dark .border-slate-100 {
+  border-color: #1d2d44;
+}
+
+html.dark .bg-teal-50,
+html.dark .bg-teal-50\/70,
+html.dark .bg-teal-50\/80 {
+  background-color: rgba(14, 116, 144, 0.22);
+}
+
+html.dark .text-teal-700,
+html.dark .text-teal-800 {
+  color: #38bdf8;
+}
+
+html.dark .border-teal-200,
+html.dark .border-teal-600 {
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(180, 83, 9, 0.22);
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-900,
+html.dark .text-amber-950 {
+  color: #fcd34d;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(6, 95, 70, 0.25);
+}
+
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #6ee7b7;
+}
+
+html.dark .border-emerald-200 {
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+html.dark .bg-lime-50 {
+  background-color: rgba(77, 124, 15, 0.24);
+}
+
+html.dark .text-lime-900 {
+  color: #bef264;
+}
+
+html.dark .border-lime-300 {
+  border-color: rgba(132, 204, 22, 0.4);
+}
+
+html.dark .bg-orange-50 {
+  background-color: rgba(194, 65, 12, 0.24);
+}
+
+html.dark .text-orange-900 {
+  color: #fdba74;
+}
+
+html.dark .border-orange-300 {
+  border-color: rgba(249, 115, 22, 0.4);
+}
+
+html.dark .bg-rose-50,
+html.dark .bg-rose-100,
+html.dark .bg-red-50 {
+  background-color: rgba(159, 18, 57, 0.25);
+}
+
+html.dark .text-rose-900,
+html.dark .text-rose-950,
+html.dark .text-red-700,
+html.dark .text-red-800 {
+  color: #fda4af;
+}
+
+html.dark .border-rose-200,
+html.dark .border-rose-300,
+html.dark .border-rose-400,
+html.dark .border-red-200 {
+  border-color: rgba(244, 63, 94, 0.42);
 }
 
 .telemetry-tag {
@@ -136,6 +328,6 @@ body {
 
 /* Accessible focus ring */
 :focus-visible {
-  outline: 2px solid #0f766e;
+  outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
 }
