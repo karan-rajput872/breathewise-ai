@@ -263,6 +263,7 @@ export default function InteractiveEarth({
   const [zoomLevel, setZoomLevel] = useState<GeographicZoomLevel>('PLANET');
   const [webglSupported] = useState(checkWebGLSupported);
   const [contextLost, setContextLost] = useState(false);
+  const [texturesReady, setTexturesReady] = useState(false);
   const [hoveredCityId, setHoveredCityId] = useState<string | null>(null);
 
   // Critical architectural stability refs (one renderer, one loop, zero per-frame React state)
@@ -273,6 +274,7 @@ export default function InteractiveEarth({
   const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
   const globeGroupRef = useRef<THREE.Group | null>(null);
   const graticuleMeshRef = useRef<THREE.LineSegments | null>(null);
+  const orbitalGroupRef = useRef<THREE.Group | null>(null);
 
   // Transition & inertia refs (Quaternion target for shortest-arc slerp)
   const isTransitioningRef = useRef(false);
@@ -365,10 +367,13 @@ export default function InteractiveEarth({
     navigateToCoordinates(lat, lon, 214, 'CITY');
   }, [profile.location.latitude, profile.location.longitude, navigateToCoordinates]);
 
-  // Update orbital grid visibility without remounting scene
+  // Update orbital grid & satellite path visibility without remounting scene
   useEffect(() => {
     if (graticuleMeshRef.current) {
       graticuleMeshRef.current.visible = showBorders;
+    }
+    if (orbitalGroupRef.current) {
+      orbitalGroupRef.current.visible = showBorders;
     }
   }, [showBorders]);
 
@@ -402,7 +407,7 @@ export default function InteractiveEarth({
       powerPreference: 'high-performance',
     });
     renderer.setSize(lastWidth, lastHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, lastWidth < 640 ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
@@ -419,8 +424,12 @@ export default function InteractiveEarth({
     scene.add(globeGroup);
     globeGroupRef.current = globeGroup;
 
-    // 4. Load Planetary Textures with proper ColorSpace & Anisotropy
-    const textureLoader = new THREE.TextureLoader();
+    // 4. Load Planetary Textures with LoadingManager, ColorSpace & Anisotropy
+    const loadingManager = new THREE.LoadingManager();
+    loadingManager.onLoad = () => {
+      setTexturesReady(true);
+    };
+    const textureLoader = new THREE.TextureLoader(loadingManager);
     const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const onTextureError = () => {
       setContextLost(true);
@@ -542,12 +551,48 @@ export default function InteractiveEarth({
     starfield.renderOrder = 0;
     scene.add(starfield);
 
+    // 9b. Subtle Inclined Orbital Data Paths & Satellite Indicators (Model 5)
+    const orbitalGroup = new THREE.Group();
+    const orbitRadiusA = radius + 7.4;
+    const orbitRadiusB = radius + 9.2;
+    const makeOrbitRing = (r: number, tiltX: number, tiltZ: number) => {
+      const pts: number[] = [];
+      for (let deg = 0; deg <= 360; deg += 4) {
+        const rad = (deg * Math.PI) / 180;
+        const nextRad = ((deg + 4) * Math.PI) / 180;
+        pts.push(r * Math.cos(rad), 0, r * Math.sin(rad));
+        pts.push(r * Math.cos(nextRad), 0, r * Math.sin(nextRad));
+      }
+      const geom = new THREE.BufferGeometry();
+      geom.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+      const mat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14 });
+      const line = new THREE.LineSegments(geom, mat);
+      line.rotation.set(tiltX, 0, tiltZ);
+      return { line, geom, mat };
+    };
+
+    const orbitA = makeOrbitRing(orbitRadiusA, 0.42, 0.18);
+    const orbitB = makeOrbitRing(orbitRadiusB, -0.35, 0.52);
+    orbitalGroup.add(orbitA.line);
+    orbitalGroup.add(orbitB.line);
+
+    const satGeom = new THREE.SphereGeometry(0.65, 10, 10);
+    const satMat = new THREE.MeshBasicMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.9 });
+    const satA = new THREE.Mesh(satGeom, satMat);
+    const satB = new THREE.Mesh(satGeom, satMat);
+    orbitA.line.add(satA);
+    orbitB.line.add(satB);
+    orbitalGroupRef.current = orbitalGroup;
+    scene.add(orbitalGroup);
+
     globeGroup.rotation.order = 'YXZ';
     globeGroup.rotation.y = targetRotYRef.current;
     globeGroup.rotation.x = targetRotXRef.current;
 
-    // 10. Unified Pointer Interaction with Pointer Capture, Damped Following & Smooth Inertia
+    // 10. Unified Pointer Interaction with Pointer Capture, Pinch-to-Zoom, Damped Following & Smooth Inertia
     let activePointerId: number | null = null;
+    const activePointers = new Map<number, { x: number; y: number }>();
+    let lastPinchDist: number | null = null;
     let dragStartPos = { x: 0, y: 0 };
     let dragStartTime = 0;
     let previousPointerPos = { x: 0, y: 0 };
@@ -559,6 +604,13 @@ export default function InteractiveEarth({
 
     const onPointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        isUserInteractingRef.current = false;
+        return;
+      }
       activePointerId = e.pointerId;
       isUserInteractingRef.current = true;
       isTransitioningRef.current = false;
@@ -581,6 +633,19 @@ export default function InteractiveEarth({
     };
 
     const onPointerMove = (e: PointerEvent) => {
+      if (activePointers.has(e.pointerId)) {
+        activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (activePointers.size === 2) {
+        const pts = Array.from(activePointers.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (lastPinchDist !== null) {
+          const pinchDelta = lastPinchDist - dist;
+          targetCameraZRef.current = Math.max(142, Math.min(285, targetCameraZRef.current + pinchDelta * 0.35));
+        }
+        lastPinchDist = dist;
+        return;
+      }
       if (activePointerId !== e.pointerId || !isUserInteractingRef.current) return;
       const now = performance.now();
       const dtMove = Math.max(0.008, (now - lastMoveTime) / 1000);
@@ -607,6 +672,10 @@ export default function InteractiveEarth({
     };
 
     const onPointerUp = (e: PointerEvent) => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size < 2) {
+        lastPinchDist = null;
+      }
       if (activePointerId !== e.pointerId) return;
       activePointerId = null;
       isUserInteractingRef.current = false;
@@ -709,6 +778,11 @@ export default function InteractiveEarth({
     const scratchNormal = new THREE.Vector3();
     const scratchProj = new THREE.Vector3();
     const scratchEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+    let orbitPhase = 0;
+
+    // Position satellites initially so reduced-motion still displays them cleanly
+    satA.position.set(orbitRadiusA, 0, 0);
+    satB.position.set(-orbitRadiusB, 0, 0);
 
     const animate = (now: number) => {
       animId = requestAnimationFrame(animate);
@@ -766,9 +840,12 @@ export default function InteractiveEarth({
         }
       }
 
-      // 3. Independent Subtle Cloud Motion (Stars remain stationary relative to space background)
+      // 3. Independent Subtle Cloud & Orbital Satellite Motion (Stars remain stationary)
       if (!prefersReducedMotionRef.current) {
         cloudsMesh.rotation.y += CLOUD_ROTATION_RAD_PER_SEC * dt;
+        orbitPhase += 0.14 * dt;
+        satA.position.set(orbitRadiusA * Math.cos(orbitPhase), 0, orbitRadiusA * Math.sin(orbitPhase));
+        satB.position.set(orbitRadiusB * Math.cos(-orbitPhase * 0.78 + 1.8), 0, orbitRadiusB * Math.sin(-orbitPhase * 0.78 + 1.8));
       }
 
       // 4. Update Matrices & Project Marker DOM Transforms Directly (60/120fps, Zero Stutter)
@@ -867,6 +944,12 @@ export default function InteractiveEarth({
       cloudsMaterial.dispose();
       atmosphereMaterial.dispose();
       starsMaterial.dispose();
+      orbitA.geom.dispose();
+      orbitA.mat.dispose();
+      orbitB.geom.dispose();
+      orbitB.mat.dispose();
+      satGeom.dispose();
+      satMat.dispose();
       renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
       renderer.dispose();
     };
@@ -959,7 +1042,16 @@ export default function InteractiveEarth({
       </div>
 
       {/* ─── 3D WEBGL EARTH CANVAS ─── */}
-      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-none" />
+      <div ref={containerRef} className="w-full h-full cursor-grab active:cursor-grabbing touch-pan-y" />
+
+      {!texturesReady && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none absolute top-3 right-3 z-30 px-2.5 py-1 rounded-full bg-[#091026]/85 border border-white/10 text-[11px] text-sky-200 backdrop-blur-md"
+        >
+          Loading Earth imagery...
+        </div>
+      )}
 
       {/* ─── PINNED CIRCULAR BADGES OVER CITIES (DIRECT RAF TRANSFORM, ZERO JITTER) ─── */}
       <div className="absolute inset-0 pointer-events-none z-20 overflow-hidden">
@@ -1027,7 +1119,7 @@ export default function InteractiveEarth({
               {badgeVM.isSelected && (
                 <div
                   style={{ borderColor: bg }}
-                  className="absolute -inset-1.5 rounded-full border-2 opacity-60 pointer-events-none"
+                  className="absolute -inset-1.5 rounded-full border-2 opacity-65 motion-safe:animate-pulse pointer-events-none"
                 />
               )}
 

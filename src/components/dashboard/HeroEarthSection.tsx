@@ -322,7 +322,15 @@ export function HeroEarthSection() {
           <span className="inline-flex items-center gap-1.5 font-medium text-slate-900">
             <MapPin className="w-4 h-4 text-teal-700" />
             <span>{profile.location.displayName}</span>
+            <span className="text-xs font-normal text-slate-500">
+              ({profile.location.latitude.toFixed(2)}°, {profile.location.longitude.toFixed(2)}°)
+            </span>
           </span>
+          {aqiResult?.stationOrGridName && (
+            <span className="text-xs text-slate-500">
+              {aqiResult.stationOrGridName}
+            </span>
+          )}
           {formattedDateTime && (
             <span className="inline-flex items-center gap-1.5 text-slate-500">
               <Clock className="w-4 h-4 text-slate-400" />
