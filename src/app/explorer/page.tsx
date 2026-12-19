@@ -8,6 +8,8 @@ import { getResolvedMapMarkerViewModel, isLocationSelected } from '../../lib/env
 import { GLOBAL_MONITORING_CITIES, GlobalCityPoint } from '../../lib/data/globalCities';
 import { POLLUTANT_LAYERS, PollutantLayerId } from '../../lib/gis/pollutantLayers';
 import { TILE_PROVIDERS, TileProvider } from '../../lib/gis/tileProviders';
+import { GlobalCitySearch } from '../../components/common/GlobalCitySearch';
+import { HistoricalTrendsPanel } from '../../components/dashboard/HistoricalTrendsPanel';
 import {
   Compass,
   MapPin,
@@ -81,8 +83,15 @@ export default function ExplorerPage() {
           </h1>
 
           <p className="text-sm text-slate-600 leading-relaxed">
-            Compare air quality and individual pollutants across cities. Select any city from the list or map to view its latest reading and source details.
+            Compare air quality and individual pollutants across cities. Search any worldwide city or select one from the map to view its latest reading, nearby stations, and historical trends.
           </p>
+
+          <div className="pt-2 max-w-md">
+            <GlobalCitySearch
+              onSelectCity={selectLocation}
+              placeholder="Search any city worldwide (e.g. Jamshedpur, Tokyo, London)..."
+            />
+          </div>
         </div>
 
         {/* Selected Location Box */}
@@ -109,8 +118,8 @@ export default function ExplorerPage() {
         <div
           ref={mapFrameRef}
           className={`bw-card rounded-2xl p-4 sm:p-5 space-y-4 transition-all ${isFullscreen
-              ? 'fixed inset-4 z-50 overflow-hidden bg-white flex flex-col justify-between shadow-2xl'
-              : 'lg:col-span-8'
+            ? 'fixed inset-4 z-50 overflow-hidden bg-white flex flex-col justify-between shadow-2xl'
+            : 'lg:col-span-8'
             }`}
         >
           {/* Top Layer & Map Style Toolbar */}
@@ -126,8 +135,8 @@ export default function ExplorerPage() {
                   type="button"
                   onClick={() => setActivePollutantView(layer)}
                   className={`px-2.5 py-1 rounded-lg uppercase font-semibold text-[11px] transition-colors ${activePollutantView === layer
-                      ? 'bg-teal-700 text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
                     }`}
                   title={POLLUTANT_LAYERS[layer].fullName}
                 >
@@ -151,8 +160,8 @@ export default function ExplorerPage() {
                     onClick={() => setActiveProviderId(p.id)}
                     aria-pressed={activeProviderId === p.id}
                     className={`px-2 py-1 rounded-md transition-colors font-medium ${activeProviderId === p.id
-                        ? 'bg-white text-slate-900 font-semibold shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white text-slate-900 font-semibold shadow-sm'
+                      : 'text-slate-600 hover:text-slate-900'
                       }`}
                   >
                     {p.label}
@@ -275,8 +284,8 @@ export default function ExplorerPage() {
                       })
                     }
                     className={`w-full text-left p-3 rounded-xl border text-xs flex items-center justify-between transition-colors ${isSelected
-                        ? 'bg-teal-50 border-teal-600 text-slate-900 font-semibold'
-                        : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
+                      ? 'bg-teal-50 border-teal-600 text-slate-900 font-semibold'
+                      : 'bg-white border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
                       }`}
                   >
                     <div>
@@ -312,6 +321,9 @@ export default function ExplorerPage() {
           </div>
         </div>
       </div>
+
+      {/* Historical Modeled Trends, US EPA Context & Nearby Physical Stations */}
+      <HistoricalTrendsPanel />
     </div>
   );
 }

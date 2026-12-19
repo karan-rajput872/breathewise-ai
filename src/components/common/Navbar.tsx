@@ -8,7 +8,6 @@ import {
   MapPin,
   Menu,
   X,
-  Search,
   RefreshCw,
   AlertCircle,
   ChevronDown,
@@ -21,24 +20,20 @@ import {
   FileText,
   Leaf,
 } from 'lucide-react';
-import { useAirData, LocationSearchResult } from '../../lib/context/AirDataContext';
+import { useAirData } from '../../lib/context/AirDataContext';
 import { useProfile } from '../../lib/context/ProfileContext';
 import { ThemeToggle } from './ThemeToggle';
+import { GlobalCitySearch } from './GlobalCitySearch';
 
 export function Navbar() {
   const pathname = usePathname();
-  const { aqiResult, isLoading, refreshData, searchLocation, selectLocation, isDemonstrationData } = useAirData();
+  const { aqiResult, isLoading, refreshData, selectLocation, isDemonstrationData } = useAirData();
   const { profile } = useProfile();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<LocationSearchResult[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [showDropdown, setShowDropdown] = useState(false);
 
   const moreMenuRef = useRef<HTMLDivElement>(null);
-  const searchBoxRef = useRef<HTMLDivElement>(null);
 
   const primaryLinks = [
     { href: '/', label: 'Overview', icon: Wind },
@@ -62,41 +57,10 @@ export function Navbar() {
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
         setMoreMenuOpen(false);
       }
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
-        setShowDropdown(false);
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
-
-  const handleSearchChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setSearchQuery(val);
-    if (val.trim().length >= 2) {
-      setIsSearching(true);
-      const results = await searchLocation(val);
-      setSearchResults(results);
-      setIsSearching(false);
-      setShowDropdown(true);
-    } else {
-      setSearchResults([]);
-      setShowDropdown(false);
-    }
-  };
-
-  const handleSelectResult = (result: LocationSearchResult) => {
-    selectLocation({
-      name: result.name,
-      latitude: result.latitude,
-      longitude: result.longitude,
-      country: result.country || 'Global',
-      admin1: result.admin1,
-    });
-    setSearchQuery('');
-    setShowDropdown(false);
-    setMobileMenuOpen(false);
-  };
 
   return (
     <header className="sticky top-0 z-50 bg-[#faf9f6]/95 dark:bg-[#080F1D]/95 backdrop-blur-md border-b border-slate-200 dark:border-[#26364C] text-slate-900 dark:text-[#F1F5F9] transition-colors duration-200">
@@ -186,43 +150,11 @@ export function Navbar() {
 
           {/* Desktop Location Search & Current City */}
           <div className="hidden lg:flex items-center gap-2.5">
-            <div ref={searchBoxRef} className="relative w-48 xl:w-56">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                placeholder="Search global city..."
-                aria-label="Search global monitoring locations"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                onFocus={() => searchQuery.length >= 2 && setShowDropdown(true)}
-                className="w-full pl-9 pr-8 py-1.5 text-sm rounded-lg bg-white border border-slate-300 text-slate-900 placeholder-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition-colors"
-              />
-              {isSearching && (
-                <RefreshCw className="w-3.5 h-3.5 text-teal-600 animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
-              )}
-
-              {showDropdown && searchResults.length > 0 && (
-                <div
-                  role="listbox"
-                  aria-label="Search suggestions"
-                  className="absolute top-full mt-1.5 w-64 right-0 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 z-50"
-                >
-                  {searchResults.map((r, idx) => (
-                    <button
-                      key={`${r.id || idx}`}
-                      type="button"
-                      role="option"
-                      aria-selected={false}
-                      onClick={() => handleSelectResult(r)}
-                      className="w-full text-left px-3.5 py-2 text-sm text-slate-800 hover:bg-teal-50 flex items-center justify-between border-b border-slate-100 last:border-0 transition-colors"
-                    >
-                      <span className="font-medium text-slate-900">{r.name}</span>
-                      <span className="text-xs text-slate-500">{r.country}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <GlobalCitySearch
+              onSelectCity={selectLocation}
+              className="w-48 xl:w-56"
+              placeholder="Search global city..."
+            />
 
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-sm text-slate-700">
               <MapPin className="w-3.5 h-3.5 text-teal-700 shrink-0" />
@@ -268,32 +200,11 @@ export function Navbar() {
       {/* Mobile Drawer */}
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-slate-200 bg-white px-4 pt-4 pb-6 space-y-4 shadow-lg">
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              placeholder="Search global city..."
-              aria-label="Search global monitoring locations"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg bg-slate-50 border border-slate-300 text-slate-900"
-            />
-            {showDropdown && searchResults.length > 0 && (
-              <div className="mt-1.5 bg-white border border-slate-200 rounded-lg shadow-md divide-y divide-slate-100">
-                {searchResults.map((r, idx) => (
-                  <button
-                    key={`${r.id || idx}`}
-                    type="button"
-                    onClick={() => handleSelectResult(r)}
-                    className="w-full text-left px-3 py-2 text-sm text-slate-800 hover:bg-teal-50 flex items-center justify-between"
-                  >
-                    <span className="font-medium">{r.name}</span>
-                    <span className="text-xs text-slate-500">{r.country}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <GlobalCitySearch
+            onSelectCity={selectLocation}
+            onAfterSelect={() => setMobileMenuOpen(false)}
+            placeholder="Search global city or coordinates..."
+          />
 
           <div className="grid grid-cols-2 gap-2">
             {allLinks.map((link) => {
